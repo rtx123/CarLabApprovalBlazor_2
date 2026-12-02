@@ -1,0 +1,50 @@
+@using BlazorApp.Web.Localization
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<SharedResource> L
+@* DGA "UI Shell - Footer": link columns, divider, copyright + legal line.
+   Variants from the design: Default (background-neutral-100) and DarkGreen (background-SA-Flag). *@
+<footer class="dga-footer @(Variant == FooterVariant.DarkGreen ? "dga-footer--green" : "")">
+    <div class="dga-footer-inner">
+        <div class="dga-footer-columns">
+            <div class="dga-footer-col">
+                <div class="dga-footer-label">@L["FooterApprovals"]</div>
+                <a href="">@L["NavHome"]</a>
+                <a href="requests">@L["NavRequests"]</a>
+            </div>
+            <div class="dga-footer-col">
+                <div class="dga-footer-label">@L["FooterAccount"]</div>
+                <AuthorizeView>
+                    <Authorized>
+                        <span class="dga-footer-text">@string.Format(L["FooterSignedInAs"].Value, context.User.Identity?.Name)</span>
+                    </Authorized>
+                    <NotAuthorized>
+                        <a href="login">@L["FooterSignIn"]</a>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
+        </div>
+
+        <hr class="dga-footer-divider" />
+
+        <div class="dga-footer-bottom">
+            <div>
+                <div class="dga-footer-copy">@string.Format(L["FooterCopyright"].Value, DateTime.Now.Year, Organization ?? L["OrganizationName"].Value)</div>
+                <div class="dga-footer-legal">
+                    <a href="@TermsUrl">@L["FooterTerms"]</a>
+                    <span aria-hidden="true">|</span>
+                    <a href="@PrivacyUrl">@L["FooterPrivacy"]</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</footer>
+
+@code {
+    public enum FooterVariant { Default, DarkGreen }
+
+    [Parameter] public FooterVariant Variant { get; set; } = FooterVariant.Default;
+    /// <summary>Overrides the localized organisation name in the copyright line.</summary>
+    [Parameter] public string? Organization { get; set; }
+    [Parameter] public string TermsUrl { get; set; } = "#";
+    [Parameter] public string PrivacyUrl { get; set; } = "#";
+}

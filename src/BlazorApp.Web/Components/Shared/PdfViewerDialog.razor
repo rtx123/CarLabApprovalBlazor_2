@@ -1,0 +1,32 @@
+@* PDF viewer: the browser's built-in PDF viewer inside a DGA modal, with Download / Open in new tab. *@
+<MudDialog Class="dga-modal dga-pdf-dialog">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@Title</MudText>
+    </TitleContent>
+    <DialogContent>
+        <iframe class="dga-pdf-frame" src="@Src" title="@Title">
+            <p>@FallbackText</p>
+        </iframe>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Href="@DownloadUrl" download="" Variant="Variant.Outlined" Color="Color.Default"
+                   StartIcon="@Icons.Material.Filled.Download">@DownloadText</MudButton>
+        <MudButton Href="@Src" Target="_blank" Variant="Variant.Outlined" Color="Color.Default"
+                   StartIcon="@Icons.Material.Filled.OpenInNew">@OpenText</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Close">@CloseText</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string Src { get; set; } = "";
+    [Parameter] public string DownloadUrl { get; set; } = "";
+    [Parameter] public string DownloadText { get; set; } = "";
+    [Parameter] public string OpenText { get; set; } = "";
+    [Parameter] public string CloseText { get; set; } = "";
+    [Parameter] public string FallbackText { get; set; } = "";
+
+    private void Close() => MudDialog.Close();
+}

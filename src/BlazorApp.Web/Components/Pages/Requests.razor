@@ -1,0 +1,261 @@
+@page "/requests"
+@using System.Globalization
+@using BlazorApp.Domain.Entities
+@using BlazorApp.Domain.Enums
+@using BlazorApp.Infrastructure.Services
+@using BlazorApp.Web.Components.Shared
+@using BlazorApp.Web.Localization
+@using Microsoft.Extensions.Localization
+@attribute [Authorize]
+@inject IRequestService RequestSvc
+@inject AuthenticationStateProvider AuthState
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+@inject IStringLocalizer<SharedResource> L
+@inject Microsoft.Extensions.Options.IOptions<DashboardOptions> DashOptions
+
+<PageTitle>@L["RequestsTitle"]</PageTitle>
+
+<MudText Typo="Typo.h5" GutterBottom="true">@L["RequestsTitle"]</MudText>
+
+<MudGrid Class="mb-2" Spacing="2">
+    <MudItem xs="12" md="3">
+        <MudSelect T="RequestState" Label="@L["FilterStatus"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                   Value="state" ValueChanged="OnStateChanged">
+            @foreach (var s in Enum.GetValues<RequestState>())
+            {
+                <MudSelectItem T="RequestState" Value="@s">@L["State" + s]</MudSelectItem>
+            }
+        </MudSelect>
+    </MudItem>
+    @if (branches.Count > 1)
+    {
+        <MudItem xs="12" md="3">
+            <MudSelect T="int" Label="@L["FilterBranch"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                       Value="branchId" ValueChanged="OnBranchChanged">
+                <MudSelectItem T="int" Value="0">@L["FilterAllBranches"]</MudSelectItem>
+                @foreach (var b in branches)
+                {
+                    <MudSelectItem T="int" Value="@b.Id">@BranchName(b.NameAr, b.NameEn)</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+    }
+    <MudItem xs="12" md="@(branches.Count > 1 ? 6 : 9)">
+        <MudTextField T="string" Label="@L["FilterSearch"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                      Immediate="true" DebounceInterval="350" Clearable="true"
+                      Value="search" ValueChanged="OnSearchChanged" />
+    </MudItem>
+</MudGrid>
+
+@if (userId == 0)
+{
+    <MudAlert Severity="Severity.Error">@L["NotRegisteredAlert"]</MudAlert>
+}
+else
+{
+    @if (!canApprove)
+    {
+        <MudAlert Severity="Severity.Normal" Dense="true" Class="mb-2">@L["ViewOnlyAlert"]</MudAlert>
+    }
+    else
+    {
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-2">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Medium"
+                       StartIcon="@Icons.Material.Filled.Check" Disabled="@(busy || selected.Count == 0)"
+                       OnClick="() => Decide(ApprovalDecisionType.Approved)">
+                @string.Format(L["ApproveSelected"].Value, selected.Count)
+            </MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Error" Size="Size.Medium"
+                       StartIcon="@Icons.Material.Filled.Close" Disabled="@(busy || selected.Count == 0)"
+                       OnClick="() => Decide(ApprovalDecisionType.Rejected)">
+                @string.Format(L["RejectSelected"].Value, selected.Count)
+            </MudButton>
+            <MudTextField T="string" @bind-Value="notes" Placeholder="@L["NotesPlaceholder"]" Variant="Variant.Outlined"
+                          Margin="Margin.Dense" Style="max-width:320px" />
+        </MudStack>
+    }
+
+    <MudTable T="RequestRow" @ref="table" ServerData="LoadServerData" Hover="true" Dense="true" Elevation="1">
+        <HeaderContent>
+            <MudTh Style="width:48px"></MudTh>
+            <MudTh>@L["ColCertificate"]</MudTh>
+            <MudTh>@L["ColVin"]</MudTh>
+            <MudTh>@L["ColImporter"]</MudTh>
+            <MudTh>@L["ColBranch"]</MudTh>
+            <MudTh>@L["ColLabResult"]</MudTh>
+            <MudTh>@L["ColStatus"]</MudTh>
+            <MudTh Style="width:64px">@L["ColPdf"]</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>
+                @if (context.Decision is null && canApprove)
+                {
+                    <MudCheckBox T="bool" Value="selected.Contains(context.Id)" Dense="true"
+                                 ValueChanged="v => Toggle(context.Id, v)" />
+                }
+            </MudTd>
+            <MudTd DataLabel="@L["ColCertificate"]">@context.CertificateNo</MudTd>
+            <MudTd DataLabel="@L["ColVin"]">@context.ChassisNo</MudTd>
+            <MudTd DataLabel="@L["ColImporter"]">@context.ImporterName</MudTd>
+            <MudTd DataLabel="@L["ColBranch"]">@BranchName(context.BranchNameAr, context.BranchNameEn)</MudTd>
+            <MudTd DataLabel="@L["ColLabResult"]">
+                <MudChip T="string" Size="Size.Small" Class="@("dga-tag " + (context.ResultStatus == ResultStatus.Passed ? "dga-tag--success" : "dga-tag--error"))">
+                    @L["Result" + context.ResultStatus]
+                </MudChip>
+            </MudTd>
+            <MudTd DataLabel="@L["ColStatus"]">
+                @if (context.Decision is null)
+                {
+                    <MudChip T="string" Size="Size.Small" Class="dga-tag dga-tag--neutral">@L["StatePending"]</MudChip>
+                    @* Waiting time, coloured against the decision target (red = overdue, amber = due soon). *@
+                    <MudChip T="string" Size="Size.Small" Class="@("dga-tag " + WaitClass(context))">
+                        @string.Format(L["WaitingFor"].Value, DurationFormat.Format(WaitHours(context), L))
+                    </MudChip>
+                }
+                else
+                {
+                    <MudChip T="string" Size="Size.Small" Class="@("dga-tag " + (context.Decision == ApprovalDecisionType.Approved ? "dga-tag--success" : "dga-tag--error"))">
+                        @L["State" + context.Decision]
+                    </MudChip>
+                    <MudText Typo="Typo.caption" Class="ms-1">@context.DecidedBy, @context.DecidedUtc?.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</MudText>
+                }
+            </MudTd>
+            <MudTd DataLabel="@L["ColPdf"]">
+                <MudTooltip Text="@L["PdfView"]">
+                    <MudIconButton Icon="@Icons.Material.Filled.PictureAsPdf" Size="Size.Small" Color="Color.Primary"
+                                   aria-label="@L["PdfView"]" OnClick="() => ShowPdf(context)" />
+                </MudTooltip>
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText>@L["NoRequests"]</MudText>
+        </NoRecordsContent>
+        <LoadingContent>
+            <MudText>@L["Loading"]</MudText>
+        </LoadingContent>
+        <PagerContent>
+            @if (table is not null)
+            {
+                <DgaPager T="RequestRow" Table="table" />
+            }
+        </PagerContent>
+    </MudTable>
+}
+
+@code {
+    private IReadOnlyList<Branch> branches = [];
+    private int branchId;   // 0 = all authorized branches
+    private MudTable<RequestRow>? table;
+    private readonly HashSet<int> selected = [];
+    private int userId;
+    private bool canApprove, busy;
+    private string? search, notes;
+    private RequestState state = RequestState.Pending;
+
+    [SupplyParameterFromQuery(Name = "state")] private string? StateParam { get; set; }
+
+    private static double WaitHours(RequestRow r) => Math.Max(0, (DateTime.UtcNow - r.CreatedUtc).TotalHours);
+
+    private string WaitClass(RequestRow r)
+    {
+        var sla = DashOptions.Value.SlaHours;
+        var warn = Math.Clamp(DashOptions.Value.WarnHours, 0, sla);
+        var h = WaitHours(r);
+        return h > sla ? "dga-tag--error" : h >= sla - warn ? "dga-tag--warning" : "dga-tag--neutral";
+    }
+
+    private static bool IsArabic => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    private static string BranchName(string ar, string? en) => IsArabic || string.IsNullOrWhiteSpace(en) ? ar : en;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // e.g. /requests?state=overdue (from the delay-alert bell)
+        if (Enum.TryParse<RequestState>(StateParam, ignoreCase: true, out var preset)) state = preset;
+
+        var principal = (await AuthState.GetAuthenticationStateAsync()).User;
+        _ = int.TryParse(principal.FindFirst(ClaimTypes.NameIdentifier)?.Value, out userId);
+
+        // Read rights from the DB (not the cookie) so revoked access takes effect immediately.
+        var user = userId == 0 ? null : await RequestSvc.GetUserAsync(userId);
+        if (user is null) userId = 0;
+        canApprove = user?.CanApprove ?? false;
+        if (user is not null) branches = await RequestSvc.GetAuthorizedBranchesAsync(userId);
+    }
+
+    private async Task<TableData<RequestRow>> LoadServerData(TableState ts, CancellationToken ct)
+    {
+        if (userId == 0) return new TableData<RequestRow> { Items = [], TotalItems = 0 };
+        var r = await RequestSvc.SearchAsync(new RequestQuery(userId, search, state, ts.Page + 1, ts.PageSize, branchId == 0 ? null : branchId), ct);
+        return new TableData<RequestRow> { Items = r.Items, TotalItems = r.Total };
+    }
+
+    private async Task Reload()
+    {
+        selected.Clear();
+        if (table is not null) await table.ReloadServerData();
+    }
+
+    private async Task OnBranchChanged(int id) { branchId = id; await Reload(); }
+    private async Task OnStateChanged(RequestState s) { state = s; await Reload(); }
+    private async Task OnSearchChanged(string? s) { search = s; await Reload(); }
+
+    private async Task ShowPdf(RequestRow row)
+    {
+        var title = string.Format(L["PdfTitle"].Value, row.CertificateNo);
+        await DialogService.ShowAsync<PdfViewerDialog>(title,
+            new DialogParameters<PdfViewerDialog>
+            {
+                { x => x.Title, title },
+                { x => x.Src, $"/requests/{row.Id}/pdf" },
+                { x => x.DownloadUrl, $"/requests/{row.Id}/pdf?download=true" },
+                { x => x.DownloadText, L["PdfDownload"].Value },
+                { x => x.OpenText, L["PdfOpenNewTab"].Value },
+                { x => x.CloseText, L["PdfClose"].Value },
+                { x => x.FallbackText, L["PdfFallback"].Value }
+            },
+            new DialogOptions { CloseOnEscapeKey = true, MaxWidth = MaxWidth.ExtraLarge, FullWidth = true });
+    }
+
+    private void Toggle(int id, bool on) { if (on) selected.Add(id); else selected.Remove(id); }
+
+    private async Task Decide(ApprovalDecisionType decision)
+    {
+        // Decisions are final, so ask first (DGA modal).
+        var approve = decision == ApprovalDecisionType.Approved;
+        var title = L[approve ? "DialogApproveTitle" : "DialogRejectTitle"].Value;
+        var dialog = await DialogService.ShowAsync<ConfirmDecisionDialog>(
+            title,
+            new DialogParameters<ConfirmDecisionDialog>
+            {
+                { x => x.Title, title },
+                { x => x.Message, string.Format(L[approve ? "DialogApproveMessage" : "DialogRejectMessage"].Value, selected.Count) },
+                { x => x.ConfirmText, L[approve ? "DialogApprove" : "DialogReject"].Value },
+                { x => x.CancelText, L["DialogCancel"].Value },
+                { x => x.ConfirmColor, approve ? Color.Primary : Color.Error }
+            },
+            new DialogOptions { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small, FullWidth = true });
+        if ((await dialog.Result)?.Canceled != false) return;
+
+        busy = true;
+        try
+        {
+            var r = await RequestSvc.DecideAsync(userId, selected.ToList(), decision, notes);
+            if (r.Error is not null)
+            {
+                var key = r.Error == DecisionErrors.NoSelection ? "ErrNoSelection" : "ErrNotAllowed";
+                Snackbar.Add(L[key].Value, Severity.Error);
+            }
+            else
+            {
+                var text = string.Format(L[approve ? "ToastApproved" : "ToastRejected"].Value, r.Applied);
+                if (r.Skipped > 0) text += " " + string.Format(L["ToastSkipped"].Value, r.Skipped);
+                Snackbar.Add(text, r.Applied == 0 ? Severity.Warning : Severity.Success);
+            }
+            notes = null;
+            await Reload();
+        }
+        finally { busy = false; }
+    }
+}

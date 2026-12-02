@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <!-- Layout -->
+  <data name="AppName" xml:space="preserve"><value>اعتماد نتائج فحص المركبات</value></data>
+  <data name="NavHome" xml:space="preserve"><value>لوحة المعلومات</value></data>
+  <data name="NavRequests" xml:space="preserve"><value>الطلبات</value></data>
+  <data name="MenuLabel" xml:space="preserve"><value>القائمة</value></data>
+  <data name="SwitchLanguage" xml:space="preserve"><value>English</value></data>
+  <data name="DarkMode" xml:space="preserve"><value>الوضع الداكن</value></data>
+  <data name="LightMode" xml:space="preserve"><value>الوضع الفاتح</value></data>
+  <data name="SignOut" xml:space="preserve"><value>تسجيل الخروج</value></data>
+
+  <!-- Footer -->
+  <data name="FooterApprovals" xml:space="preserve"><value>الاعتمادات</value></data>
+  <data name="FooterAccount" xml:space="preserve"><value>الحساب</value></data>
+  <data name="FooterSignedInAs" xml:space="preserve"><value>تم تسجيل الدخول باسم {0}</value></data>
+  <data name="FooterSignIn" xml:space="preserve"><value>تسجيل الدخول</value></data>
+  <data name="FooterCopyright" xml:space="preserve"><value>جميع الحقوق محفوظة © {0} {1}</value></data>
+  <data name="FooterTerms" xml:space="preserve"><value>الشروط والأحكام</value></data>
+  <data name="FooterPrivacy" xml:space="preserve"><value>سياسة الخصوصية</value></data>
+  <data name="OrganizationName" xml:space="preserve"><value>الهيئة السعودية للمواصفات والمقاييس والجودة</value></data>
+
+  <!-- Home -->
+  <data name="HomeIntro" xml:space="preserve"><value>راجع نتائج فحص المركبات في المختبر، ثم اعتمد الشهادات أو ارفضها.</value></data>
+  <data name="HomeOpenRequests" xml:space="preserve"><value>فتح الطلبات</value></data>
+
+  <!-- Login -->
+  <data name="LoginSubtitle" xml:space="preserve"><value>سجّل الدخول باستخدام حسابك في الدليل</value></data>
+  <data name="LoginUserName" xml:space="preserve"><value>اسم المستخدم</value></data>
+  <data name="LoginPassword" xml:space="preserve"><value>كلمة المرور</value></data>
+  <data name="LoginSubmit" xml:space="preserve"><value>تسجيل الدخول</value></data>
+  <data name="LoginUserNameRequired" xml:space="preserve"><value>أدخل اسم المستخدم.</value></data>
+  <data name="LoginPasswordRequired" xml:space="preserve"><value>أدخل كلمة المرور.</value></data>
+  <data name="LoginInvalid" xml:space="preserve"><value>اسم المستخدم أو كلمة المرور غير صحيحة.</value></data>
+  <data name="LoginNotRegistered" xml:space="preserve"><value>حسابك صحيح، لكن ليست لديك صلاحية استخدام هذا التطبيق. يرجى التواصل مع مسؤول النظام.</value></data>
+  <data name="LoginUnavailable" xml:space="preserve"><value>خدمة الدليل غير متاحة حاليًا. يرجى المحاولة لاحقًا.</value></data>
+
+  <!-- Requests -->
+  <data name="RequestsTitle" xml:space="preserve"><value>طلبات فحص المركبات</value></data>
+  <data name="FilterStatus" xml:space="preserve"><value>الحالة</value></data>
+  <data name="FilterBranch" xml:space="preserve"><value>الفرع</value></data>
+  <data name="FilterAllBranches" xml:space="preserve"><value>جميع فروعي</value></data>
+  <data name="FilterSearch" xml:space="preserve"><value>بحث (رقم الشهادة، رقم الهيكل، المستورد)</value></data>
+  <data name="NotRegisteredAlert" xml:space="preserve"><value>حسابك غير مسجّل في هذا التطبيق.</value></data>
+  <data name="ViewOnlyAlert" xml:space="preserve"><value>يمكن لهذا المستخدم العرض فقط دون الاعتماد (ليس رئيسًا ولا مفوَّضًا).</value></data>
+  <data name="ApproveSelected" xml:space="preserve"><value>اعتماد المحدد ({0})</value></data>
+  <data name="RejectSelected" xml:space="preserve"><value>رفض المحدد ({0})</value></data>
+  <data name="NotesPlaceholder" xml:space="preserve"><value>ملاحظات (اختياري)</value></data>
+  <data name="ColCertificate" xml:space="preserve"><value>الشهادة</value></data>
+  <data name="ColVin" xml:space="preserve"><value>رقم الهيكل</value></data>
+  <data name="ColImporter" xml:space="preserve"><value>المستورد</value></data>
+  <data name="ColBranch" xml:space="preserve"><value>الفرع</value></data>
+  <data name="ColLabResult" xml:space="preserve"><value>نتيجة الفحص</value></data>
+  <data name="ColStatus" xml:space="preserve"><value>الحالة</value></data>
+  <data name="NoRequests" xml:space="preserve"><value>لا توجد طلبات.</value></data>
+  <data name="Loading" xml:space="preserve"><value>جارٍ التحميل...</value></data>
+  <data name="StateAll" xml:space="preserve"><value>الكل</value></data>
+  <data name="StatePending" xml:space="preserve"><value>قيد الانتظار</value></data>
+  <data name="StateApproved" xml:space="preserve"><value>معتمد</value></data>
+  <data name="StateRejected" xml:space="preserve"><value>مرفوض</value></data>
+  <data name="ResultPassed" xml:space="preserve"><value>ناجح</value></data>
+  <data name="ResultFailed" xml:space="preserve"><value>غير ناجح</value></data>
+
+  <!-- Decisions: dialog + toasts + errors -->
+  <data name="DialogApproveTitle" xml:space="preserve"><value>اعتماد الطلبات</value></data>
+  <data name="DialogRejectTitle" xml:space="preserve"><value>رفض الطلبات</value></data>
+  <data name="DialogApproveMessage" xml:space="preserve"><value>هل تريد اعتماد الطلبات المحددة ({0})؟ هذا القرار نهائي ولا يمكن تغييره.</value></data>
+  <data name="DialogRejectMessage" xml:space="preserve"><value>هل تريد رفض الطلبات المحددة ({0})؟ هذا القرار نهائي ولا يمكن تغييره.</value></data>
+  <data name="DialogApprove" xml:space="preserve"><value>اعتماد</value></data>
+  <data name="DialogReject" xml:space="preserve"><value>رفض</value></data>
+  <data name="DialogCancel" xml:space="preserve"><value>إلغاء</value></data>
+  <data name="ToastApproved" xml:space="preserve"><value>تم اعتماد الطلبات: {0}.</value></data>
+  <data name="ToastRejected" xml:space="preserve"><value>تم رفض الطلبات: {0}.</value></data>
+  <data name="ToastSkipped" xml:space="preserve"><value>تم تخطي {0} (ليست قيد الانتظار أو خارج فروعك).</value></data>
+  <data name="ErrNoSelection" xml:space="preserve"><value>لم يتم تحديد أي طلب.</value></data>
+  <data name="ErrNotAllowed" xml:space="preserve"><value>ليست لديك صلاحية اعتماد الطلبات أو رفضها.</value></data>
+
+  <!-- Delay alerts -->
+  <data name="AlertTitle" xml:space="preserve"><value>تنبيهات التأخير</value></data>
+  <data name="AlertOverdueCount" xml:space="preserve"><value>{0} متأخرة</value></data>
+  <data name="AlertDueSoonCount" xml:space="preserve"><value>{0} تقترب من المهلة</value></data>
+  <data name="AlertNone" xml:space="preserve"><value>لا توجد تنبيهات تأخير. جميع الطلبات ضمن المهلة.</value></data>
+  <data name="AlertOverdueBy" xml:space="preserve"><value>متأخر بمقدار {0}</value></data>
+  <data name="AlertDueIn" xml:space="preserve"><value>يتبقى {0}</value></data>
+  <data name="AlertViewAll" xml:space="preserve"><value>عرض الطلبات المتأخرة</value></data>
+  <data name="AlertBanner" xml:space="preserve"><value>لديك {0} طلبات متأخرة و{1} طلبات تقترب من المهلة بانتظار القرار (جميع الفترات).</value></data>
+  <data name="StateOverdue" xml:space="preserve"><value>متأخرة</value></data>
+  <data name="WaitingFor" xml:space="preserve"><value>منذ {0}</value></data>
+
+  <!-- Dashboard -->
+  <data name="DashSubtitle" xml:space="preserve"><value>نتائج فحص المركبات (المطابقة وغير المطابقة) في الفروع التي لديك صلاحية الوصول إليها.</value></data>
+  <data name="DashPeriod" xml:space="preserve"><value>الفترة</value></data>
+  <data name="DashPeriod7" xml:space="preserve"><value>آخر 7 أيام</value></data>
+  <data name="DashPeriod30" xml:space="preserve"><value>آخر 30 يومًا</value></data>
+  <data name="DashPeriod90" xml:space="preserve"><value>آخر 90 يومًا</value></data>
+  <data name="DashPeriod365" xml:space="preserve"><value>آخر 12 شهرًا</value></data>
+  <data name="DashPeriodAll" xml:space="preserve"><value>كل الفترات</value></data>
+  <data name="DashSla" xml:space="preserve"><value>المستهدف: اتخاذ القرار خلال {0} ساعة من جاهزية نتيجة الفحص.</value></data>
+  <data name="DashEmpty" xml:space="preserve"><value>لا توجد مركبات في هذه الفترة.</value></data>
+  <data name="DashUpdated" xml:space="preserve"><value>آخر تحديث {0}</value></data>
+  <data name="DashRefresh" xml:space="preserve"><value>تحديث</value></data>
+  <data name="KpiTotal" xml:space="preserve"><value>المركبات</value></data>
+  <data name="KpiTotalDetail" xml:space="preserve"><value>{0} مطابقة · {1} غير مطابقة</value></data>
+  <data name="ResConforming" xml:space="preserve"><value>مطابقة</value></data>
+  <data name="ResNonConforming" xml:space="preserve"><value>غير مطابقة</value></data>
+  <data name="DashResult" xml:space="preserve"><value>نتيجة الفحص</value></data>
+  <data name="ColConforming" xml:space="preserve"><value>مطابقة</value></data>
+  <data name="ColNonConforming" xml:space="preserve"><value>غير مطابقة</value></data>
+  <data name="KpiAllOnTime" xml:space="preserve"><value>الكل ضمن المهلة</value></data>
+  <data name="KpiSlaTarget" xml:space="preserve"><value>المستهدف {0}</value></data>
+  <data name="KpiPending" xml:space="preserve"><value>بانتظار القرار</value></data>
+  <data name="KpiPendingOverdue" xml:space="preserve"><value>منها {0} متأخرة</value></data>
+  <data name="KpiAvgTime" xml:space="preserve"><value>متوسط زمن اتخاذ القرار</value></data>
+  <data name="KpiMedian" xml:space="preserve"><value>الوسيط {0}</value></data>
+  <data name="KpiDelayRate" xml:space="preserve"><value>نسبة التأخير</value></data>
+  <data name="KpiDelayDetail" xml:space="preserve"><value>{0} قرارًا اتُّخذ بعد المهلة · {1} طلبًا منتظرًا بعد المهلة</value></data>
+  <data name="InfoLabel" xml:space="preserve"><value>ما المقصود بهذا؟</value></data>
+  <data name="TipTotal" xml:space="preserve"><value>جميع المركبات التي لها نتيجة فحص في الفروع المسموح لك بها، والتي أُنشئ طلبها ضمن الفترة المختارة. المطابقة: نتيجة الفحص «ناجح»، وغير المطابقة: «غير ناجح». استخدم فلتر نتيجة الفحص للتركيز على أحدهما.</value></data>
+  <data name="TipPending" xml:space="preserve"><value>مركبات لم يُتخذ فيها قرار بعد (اعتماد أو رفض). «المتأخرة» هي التي مضى على جاهزية نتيجتها أكثر من المهلة المستهدفة ({0} ساعة).</value></data>
+  <data name="TipAvgTime" xml:space="preserve"><value>متوسط الوقت بين جاهزية نتيجة الفحص واتخاذ القرار، ويشمل الطلبات التي تم البت فيها فقط. الوسيط هو القيمة الوسطى، وهو أقل تأثرًا ببعض الحالات البطيئة جدًا. الخط الأسود على الشريط يمثل المهلة المستهدفة ({0} ساعة).</value></data>
+  <data name="TipDelay" xml:space="preserve"><value>نسبة المركبات التي تجاوزت المهلة المستهدفة ({0} ساعة). تشمل حالتين: (1) قرارات اتُّخذت بعد المهلة، و(2) طلبات ما زالت منتظرة وقد تجاوزت المهلة. المعادلة: (القرارات المتأخرة + المنتظرة المتأخرة) ÷ إجمالي المركبات. أخضر: أقل من 10%، برتقالي: 10–25%، أحمر: 25% فأكثر.</value></data>
+  <data name="GlossTitle" xml:space="preserve"><value>كيف تُحسب هذه المؤشرات؟</value></data>
+  <data name="GlossIntro" xml:space="preserve"><value>تعريف المصطلحات المستخدمة في هذه الصفحة، حتى يمكن التحقق من كل رقم.</value></data>
+  <data name="GlossConformingT" xml:space="preserve"><value>المطابقة وغير المطابقة</value></data>
+  <data name="GlossConformingD" xml:space="preserve"><value>المطابقة: نتيجة الفحص «ناجح». غير المطابقة: نتيجة الفحص «غير ناجح». كلتاهما تحتاج إلى قرار (اعتماد أو رفض) وتُحتسبان معًا، إلا إذا اخترت إحداهما من فلتر نتيجة الفحص. تُحتسب الفروع المسموح لك بها فقط.</value></data>
+  <data name="GlossReadyT" xml:space="preserve"><value>بداية احتساب الزمن</value></data>
+  <data name="GlossReadyD" xml:space="preserve"><value>لحظة إنشاء الطلب في النظام، أي جاهزية نتيجة الفحص لاتخاذ قرار بشأنها. تُقاس كل الأزمنة في هذه الصفحة ابتداءً منها.</value></data>
+  <data name="GlossDecisionT" xml:space="preserve"><value>القرار</value></data>
+  <data name="GlossDecisionD" xml:space="preserve"><value>اعتماد أو رفض من رئيس أو مفوَّض مخوَّل. يُحتسب أول قرار على الطلب فقط.</value></data>
+  <data name="GlossSlaT" xml:space="preserve"><value>المهلة المستهدفة</value></data>
+  <data name="GlossSlaD" xml:space="preserve"><value>الزمن المسموح لاتخاذ القرار: {0} ساعة من بداية احتساب الزمن. تُضبط من إعدادات التطبيق (Dashboard:SlaHours).</value></data>
+  <data name="GlossTimeT" xml:space="preserve"><value>زمن اتخاذ القرار</value></data>
+  <data name="GlossTimeD" xml:space="preserve"><value>وقت القرار مطروحًا منه بداية احتساب الزمن. يعتمد المتوسط والوسيط على الطلبات التي تم البت فيها فقط.</value></data>
+  <data name="GlossLateT" xml:space="preserve"><value>القرار المتأخر</value></data>
+  <data name="GlossLateD" xml:space="preserve"><value>طلب تم البت فيه، لكن بعد أكثر من {0} ساعة.</value></data>
+  <data name="GlossOverdueT" xml:space="preserve"><value>المنتظر المتأخر</value></data>
+  <data name="GlossOverdueD" xml:space="preserve"><value>طلب لم يُتخذ فيه قرار بعد، ومضى عليه أكثر من {0} ساعة.</value></data>
+  <data name="GlossSoonT" xml:space="preserve"><value>يقترب من المهلة</value></data>
+  <data name="GlossSoonD" xml:space="preserve"><value>طلب منتظر بقي على بلوغه المهلة {0} ساعة أو أقل. يظهر كتنبيه برتقالي ليُعالَج قبل أن يتأخر.</value></data>
+  <data name="GlossDelayT" xml:space="preserve"><value>نسبة التأخير</value></data>
+  <data name="GlossDelayD" xml:space="preserve"><value>(القرارات المتأخرة + المنتظرة المتأخرة) ÷ إجمالي المركبات في الفترة. بالأرقام الحالية:</value></data>
+  <data name="GlossAvgT" xml:space="preserve"><value>المتوسط والوسيط</value></data>
+  <data name="GlossAvgD" xml:space="preserve"><value>المتوسط يجمع أزمنة القرارات كلها ويقسمها على عددها. الوسيط هو القيمة الوسطى ولا يتأثر ببعض الحالات المتطرفة. إذا كان المتوسط أعلى بكثير من الوسيط فمعنى ذلك أن بعض الطلبات تأخرت كثيرًا.</value></data>
+  <data name="GlossBranchT" xml:space="preserve"><value>القرارات المتأخرة (حسب الفرع)</value></data>
+  <data name="GlossBranchD" xml:space="preserve"><value>داخل الفرع: القرارات المتأخرة ÷ الطلبات التي تم البت فيها في الفرع. لا تشمل الطلبات التي ما زالت منتظرة، بخلاف نسبة التأخير العامة.</value></data>
+  <data name="GlossPeriodT" xml:space="preserve"><value>فلتر الفترة</value></data>
+  <data name="GlossPeriodD" xml:space="preserve"><value>يعتمد على تاريخ إنشاء الطلب. أما تنبيهات التأخير (الجرس والشريط) فتشمل دائمًا جميع الفترات.</value></data>
+  <data name="DescStatus" xml:space="preserve"><value>كيف تتوزع المركبات بين معتمدة ومرفوضة وما زالت بانتظار القرار.</value></data>
+  <data name="DescAging" xml:space="preserve"><value>الطلبات التي ما زالت بانتظار القرار، مصنفة حسب مدة الانتظار. الأشرطة الحمراء تجاوزت المهلة المستهدفة ({0} ساعة).</value></data>
+  <data name="DescBranches" xml:space="preserve"><value>«بانتظار القرار» عدد الطلبات المنتظرة وحصتها من إجمالي الفرع. «القرارات المتأخرة» نسبة الطلبات التي تم البت فيها وتجاوزت المهلة من مجموع الطلبات المقررة في الفرع، ولا تشمل الطلبات التي ما زالت منتظرة.</value></data>
+  <data name="DescLongest" xml:space="preserve"><value>أقدم الطلبات التي ما زالت بانتظار القرار. الأحمر = تجاوز المهلة، البرتقالي = ما زال ضمنها.</value></data>
+  <data name="CardStatus" xml:space="preserve"><value>توزيع الحالات</value></data>
+  <data name="CardAging" xml:space="preserve"><value>الطلبات المنتظرة حسب مدة الانتظار</value></data>
+  <data name="AgeLt24" xml:space="preserve"><value>أقل من 24 ساعة</value></data>
+  <data name="Age24" xml:space="preserve"><value>24–48 ساعة</value></data>
+  <data name="Age48" xml:space="preserve"><value>48–72 ساعة</value></data>
+  <data name="Age72" xml:space="preserve"><value>أكثر من 72 ساعة</value></data>
+  <data name="CardBranches" xml:space="preserve"><value>حسب الفرع</value></data>
+  <data name="ColTotal" xml:space="preserve"><value>الإجمالي</value></data>
+  <data name="ColPendingShort" xml:space="preserve"><value>بانتظار القرار</value></data>
+  <data name="ColAvgTime" xml:space="preserve"><value>متوسط الزمن</value></data>
+  <data name="ColLateRate" xml:space="preserve"><value>القرارات المتأخرة</value></data>
+  <data name="CardLongest" xml:space="preserve"><value>الطلبات الأطول انتظارًا</value></data>
+  <data name="ColWaiting" xml:space="preserve"><value>مدة الانتظار</value></data>
+  <data name="TagOverdue" xml:space="preserve"><value>متأخر</value></data>
+  <data name="TagOnTime" xml:space="preserve"><value>ضمن المهلة</value></data>
+  <data name="ViewRequests" xml:space="preserve"><value>فتح الطلبات</value></data>
+  <data name="UnitMin" xml:space="preserve"><value>دقيقة</value></data>
+  <data name="UnitHour" xml:space="preserve"><value>ساعة</value></data>
+  <data name="UnitDay" xml:space="preserve"><value>يوم</value></data>
+
+  <!-- PDF viewer -->
+  <data name="ColPdf" xml:space="preserve"><value>PDF</value></data>
+  <data name="PdfView" xml:space="preserve"><value>عرض ملف PDF</value></data>
+  <data name="PdfTitle" xml:space="preserve"><value>الشهادة {0}</value></data>
+  <data name="PdfDownload" xml:space="preserve"><value>تنزيل</value></data>
+  <data name="PdfOpenNewTab" xml:space="preserve"><value>فتح في تبويب جديد</value></data>
+  <data name="PdfClose" xml:space="preserve"><value>إغلاق</value></data>
+  <data name="PdfFallback" xml:space="preserve"><value>لا يمكن للمتصفح عرض ملفات PDF هنا. استخدم زر التنزيل.</value></data>
+
+  <!-- Pager -->
+  <data name="PagerRowsPerPage" xml:space="preserve"><value>عدد الصفوف</value></data>
+  <data name="PagerRange" xml:space="preserve"><value>{0}-{1} من {2}</value></data>
+  <data name="PagerPrev" xml:space="preserve"><value>الصفحة السابقة</value></data>
+  <data name="PagerNext" xml:space="preserve"><value>الصفحة التالية</value></data>
+  <data name="PagerPage" xml:space="preserve"><value>صفحة {0}</value></data>
+  <data name="PagerNav" xml:space="preserve"><value>ترقيم الصفحات</value></data>
+
+  <!-- Not found -->
+  <data name="NotFoundTitle" xml:space="preserve"><value>غير موجود</value></data>
+  <data name="NotFoundText" xml:space="preserve"><value>عذرًا، المحتوى الذي تبحث عنه غير موجود.</value></data>
+</root>

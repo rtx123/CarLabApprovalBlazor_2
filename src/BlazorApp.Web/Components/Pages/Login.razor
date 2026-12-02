@@ -1,0 +1,118 @@
+@page "/login"
+@layout EmptyLayout
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@using System.Globalization
+@using System.Security.Claims
+@using BlazorApp.Infrastructure.Auth
+@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Authentication.Cookies
+@inject ISignInService SignIn
+@inject NavigationManager Nav
+@inject IConfiguration Config
+@inject IStringLocalizer<SharedResource> L
+
+<PageTitle>@L["LoginSubmit"]</PageTitle>
+
+<div class="login-wrap">
+    <div class="login-lang-bar">
+        <a class="login-lang" href="@LanguageUrl">@L["SwitchLanguage"]</a>
+    </div>
+
+    <div class="login-card">
+        <h1>@L["AppName"]</h1>
+        <p class="login-sub">@L["LoginSubtitle"]</p>
+
+        @if (isDevMode)
+        {
+            <div class="login-dev" role="status" dir="ltr">
+                <strong>DEV sign-in mode.</strong> Active Directory is <em>not</em> being called.
+                Only the local test password works. Set <code>Ad:Mode</code> to <code>Saso</code> (user-secrets) to use the real service.
+            </div>
+        }
+
+        @if (error is not null)
+        {
+            <div class="login-error" role="alert">@error</div>
+        }
+
+        <EditForm Model="Input" FormName="login" OnSubmit="DoLogin" method="post">
+            <label for="u">@L["LoginUserName"]</label>
+            <InputText id="u" @bind-Value="Input!.UserName" autocomplete="username" autofocus />
+
+            <label for="p">@L["LoginPassword"]</label>
+            <InputText id="p" type="password" @bind-Value="Input!.Password" autocomplete="current-password" />
+
+            <button type="submit">@L["LoginSubmit"]</button>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
+    [SupplyParameterFromForm] private LoginModel? Input { get; set; }
+
+    private string? error;
+    private bool isDevMode => string.Equals(Config["Ad:Mode"], "Dev", StringComparison.OrdinalIgnoreCase);
+
+    private string OtherCulture => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "en" : "ar";
+    private string LanguageUrl =>
+        $"culture/set?culture={OtherCulture}&returnUrl={Uri.EscapeDataString("/" + Nav.ToBaseRelativePath(Nav.Uri))}";
+
+    protected override void OnInitialized()
+    {
+        Input ??= new();
+        if (HttpContext.User.Identity?.IsAuthenticated == true)
+            Nav.NavigateTo(SafeReturnUrl(), forceLoad: true);
+    }
+
+    private async Task DoLogin()
+    {
+        if (string.IsNullOrWhiteSpace(Input!.UserName)) { error = L["LoginUserNameRequired"]; return; }
+        if (string.IsNullOrEmpty(Input.Password)) { error = L["LoginPasswordRequired"]; return; }
+
+        var result = await SignIn.SignInAsync(Input.UserName, Input.Password, HttpContext.RequestAborted);
+
+        switch (result.Status)
+        {
+            case SignInStatus.Success:
+                var u = result.User!;
+                var claims = new List<Claim>
+                {
+                    new(ClaimTypes.NameIdentifier, u.Id.ToString()),
+                    new(ClaimTypes.Name, u.UserName),
+                    new(ClaimTypes.Email, u.Email)
+                };
+                // One claim per role (for display / [Authorize(Roles = ...)]); approvals are still re-checked against the DB.
+                claims.AddRange(u.Roles.Where(r => r.Role is not null).Select(r => new Claim(ClaimTypes.Role, r.Role!.Name)));
+                var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+                await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
+                    new ClaimsPrincipal(identity), new AuthenticationProperties { IsPersistent = false });
+                Nav.NavigateTo(SafeReturnUrl(), forceLoad: true);
+                return;
+
+            case SignInStatus.NotRegistered:
+                error = L["LoginNotRegistered"];
+                break;
+            case SignInStatus.ServiceUnavailable:
+                error = L["LoginUnavailable"];
+                break;
+            default:
+                error = L["LoginInvalid"];
+                break;
+        }
+        Input.Password = null;
+    }
+
+    // Only allow local redirects (prevents open-redirect abuse of ?returnUrl=).
+    private string SafeReturnUrl() =>
+        !string.IsNullOrEmpty(ReturnUrl) && ReturnUrl.StartsWith('/') && !ReturnUrl.StartsWith("//") && !ReturnUrl.StartsWith("/\\")
+            ? ReturnUrl : "/requests";
+
+    public class LoginModel
+    {
+        public string? UserName { get; set; }
+        public string? Password { get; set; }
+    }
+}

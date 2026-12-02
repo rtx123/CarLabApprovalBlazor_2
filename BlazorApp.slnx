@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BlazorApp.Domain/BlazorApp.Domain.csproj" />
+    <Project Path="src/BlazorApp.Infrastructure/BlazorApp.Infrastructure.csproj" />
+    <Project Path="src/BlazorApp.Web/BlazorApp.Web.csproj" />
+  </Folder>
+</Solution>

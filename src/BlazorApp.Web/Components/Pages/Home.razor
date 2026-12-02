@@ -1,0 +1,366 @@
+﻿@page "/"
+@attribute [Authorize]
+@using System.Globalization
+@using BlazorApp.Domain.Entities
+@using BlazorApp.Domain.Enums
+@using BlazorApp.Infrastructure.Services
+@using BlazorApp.Web.Components.Shared
+@inject IStringLocalizer<SharedResource> L
+@inject IDashboardService Dashboards
+@inject IAlertService Alerts
+@inject IRequestService RequestSvc
+@inject AuthenticationStateProvider AuthState
+
+<PageTitle>@L["NavHome"]</PageTitle>
+
+@* ================= Header: title + filter toolbar ================= *@
+<header class="dga-dash-head">
+    <div class="dga-dash-title">
+        <h1>@L["NavHome"]</h1>
+        <p>@L["DashSubtitle"]</p>
+    </div>
+    <div class="dga-toolbar">
+        <MudSelect T="int" Label="@L["DashPeriod"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                   Value="days" ValueChanged="OnDaysChanged" Style="min-width:170px">
+            @foreach (var d in PeriodOptions)
+            {
+                <MudSelectItem T="int" Value="@d">@PeriodLabel(d)</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSelect T="int" Label="@L["DashResult"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                   Value="resultFilter" ValueChanged="OnResultChanged" Style="min-width:170px">
+            <MudSelectItem T="int" Value="0">@L["StateAll"]</MudSelectItem>
+            <MudSelectItem T="int" Value="@((int)ResultStatus.Passed)">@L["ResConforming"]</MudSelectItem>
+            <MudSelectItem T="int" Value="@((int)ResultStatus.Failed)">@L["ResNonConforming"]</MudSelectItem>
+        </MudSelect>
+        @if (branches.Count > 1)
+        {
+            <MudSelect T="int" Label="@L["FilterBranch"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                       Value="branchId" ValueChanged="OnBranchChanged" Style="min-width:190px">
+                <MudSelectItem T="int" Value="0">@L["FilterAllBranches"]</MudSelectItem>
+                @foreach (var b in branches)
+                {
+                    <MudSelectItem T="int" Value="@b.Id">@BranchName(b.NameAr, b.NameEn)</MudSelectItem>
+                }
+            </MudSelect>
+        }
+        <MudTooltip Text="@L["DashRefresh"]">
+            <MudIconButton Icon="@Icons.Material.Filled.Refresh" Variant="Variant.Outlined" Color="Color.Default"
+                           OnClick="Load" Disabled="loading" aria-label="@L["DashRefresh"]" Class="dga-refresh" />
+        </MudTooltip>
+    </div>
+</header>
+
+@if (alerts is { Total: > 0 })
+{
+    <div class="dga-banner @(alerts.Overdue > 0 ? "dga-banner--bad" : "dga-banner--warn")" role="alert">
+        <span class="dga-banner-icon"><MudIcon Icon="@Icons.Material.Filled.NotificationsActive" /></span>
+        <span class="dga-banner-text">@string.Format(L["AlertBanner"].Value, alerts.Overdue, alerts.DueSoon)</span>
+        <MudButton Href="requests?state=overdue" Variant="Variant.Filled" Size="Size.Small"
+                   Color="@(alerts.Overdue > 0 ? Color.Error : Color.Warning)">@L["AlertViewAll"]</MudButton>
+    </div>
+}
+
+@if (data is null)
+{
+    @* ---- loading skeleton ---- *@
+    <div class="dga-kpis" aria-busy="true">
+        @for (var i = 0; i < 4; i++)
+        {
+            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="148px" Class="dga-skel" />
+        }
+    </div>
+    <div class="dga-grid-2">
+        <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="260px" Class="dga-skel" />
+        <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="260px" Class="dga-skel" />
+    </div>
+}
+else if (data.Total == 0)
+{
+    <div class="dga-empty">
+        <MudIcon Icon="@Icons.Material.Outlined.Inbox" Size="Size.Large" />
+        <p>@L["DashEmpty"]</p>
+    </div>
+}
+else
+{
+    <div class="dga-meta">
+        <span class="dga-pill"><MudIcon Icon="@Icons.Material.Filled.Timer" Size="Size.Small" />@string.Format(L["KpiSlaTarget"].Value, HoursText(data.SlaHours))</span>
+        <span>@string.Format(L["DashUpdated"].Value, data.GeneratedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))</span>
+    </div>
+
+    @* ================= KPI cards ================= *@
+    <section class="dga-kpis">
+        <article class="dga-kpi">
+            <div class="dga-kpi-top"><span class="dga-kpi-icon tone--info"><MudIcon Icon="@Icons.Material.Filled.DirectionsCar" /></span><span class="dga-kpi-label">@L["KpiTotal"]</span><InfoTip Text="@(L["TipTotal"].Value)" /></div>
+            <div class="dga-kpi-main"><span class="dga-kpi-value">@data.Total</span></div>
+            <div class="dga-split" role="img" aria-label="@string.Format(L["KpiTotalDetail"].Value, data.Conforming, data.NonConforming)">
+                <i class="dga-fill--ok" style="width:@Share(data.Conforming, data.Total)%"></i><i class="dga-fill--bad" style="width:@Share(data.NonConforming, data.Total)%"></i>
+            </div>
+            <div class="dga-kpi-foot">@string.Format(L["KpiTotalDetail"].Value, data.Conforming, data.NonConforming)</div>
+        </article>
+
+        <article class="dga-kpi">
+            <div class="dga-kpi-top"><span class="dga-kpi-icon @(data.PendingOverdue > 0 ? "tone--warn" : "tone--ok")"><MudIcon Icon="@Icons.Material.Filled.HourglassTop" /></span><span class="dga-kpi-label">@L["KpiPending"]</span><InfoTip Text="@(string.Format(L["TipPending"].Value, data.SlaHours))" /></div>
+            <div class="dga-kpi-main"><span class="dga-kpi-value">@data.Pending</span></div>
+            <div class="dga-kpi-foot">
+                @if (data.PendingOverdue > 0)
+                {
+                    <a class="dga-chip dga-chip--bad dga-chip--link" href="requests?state=overdue">@string.Format(L["KpiPendingOverdue"].Value, data.PendingOverdue)</a>
+                }
+                else
+                {
+                    <a class="dga-chip dga-chip--ok dga-chip--link" href="requests">@L["KpiAllOnTime"]</a>
+                }
+            </div>
+        </article>
+
+        <article class="dga-kpi">
+            <div class="dga-kpi-top"><span class="dga-kpi-icon tone--info"><MudIcon Icon="@Icons.Material.Filled.Timer" /></span><span class="dga-kpi-label">@L["KpiAvgTime"]</span><InfoTip Text="@(string.Format(L["TipAvgTime"].Value, data.SlaHours))" /></div>
+            <div class="dga-kpi-main"><span class="dga-kpi-value">@Duration(data.AvgHours)</span></div>
+            <div class="dga-meter" role="img" aria-label="@Duration(data.AvgHours) / @HoursText(data.SlaHours)">
+                <i class="dga-fill--@AvgTone(data)" style="width:@MeterPct(data)%"></i><b class="dga-meter-tick" style="inset-inline-start:80%"></b>
+            </div>
+            <div class="dga-kpi-foot">@string.Format(L["KpiMedian"].Value, Duration(data.MedianHours)) · @string.Format(L["KpiSlaTarget"].Value, HoursText(data.SlaHours))</div>
+        </article>
+
+        <article class="dga-kpi">
+            <div class="dga-kpi-top"><span class="dga-kpi-icon tone--@RateTone(data.OverallDelayRate)"><MudIcon Icon="@Icons.Material.Filled.AssignmentLate" /></span><span class="dga-kpi-label">@L["KpiDelayRate"]</span><InfoTip Text="@(string.Format(L["TipDelay"].Value, data.SlaHours))" /></div>
+            <div class="dga-kpi-main dga-kpi-main--gauge">
+                <span class="dga-kpi-value">@Pct(data.OverallDelayRate)</span>
+                <svg class="dga-ring" viewBox="0 0 80 80" role="img" aria-label="@L["KpiDelayRate"] @Pct(data.OverallDelayRate)">
+                    <circle class="dga-ring-track" cx="40" cy="40" r="34" />
+                    <circle class="dga-ring-val dga-stroke--@RateTone(data.OverallDelayRate)" cx="40" cy="40" r="34"
+                            stroke-dasharray="@Dash(Math.Min(100, data.OverallDelayRate ?? 0) / 100 * RingC, RingC)" transform="rotate(-90 40 40)" />
+                </svg>
+            </div>
+            <div class="dga-kpi-foot">@string.Format(L["KpiDelayDetail"].Value, data.DecidedLate, data.PendingOverdue)</div>
+        </article>
+    </section>
+
+    @* ================= Status donut + pending aging ================= *@
+    <section class="dga-grid-2">
+        <article class="dga-card">
+            <h2>@L["CardStatus"]</h2>
+            <p class="dga-card-desc">@L["DescStatus"]</p>
+            <div class="dga-donut-wrap">
+                @{
+                    var parts = new[] { (data.Approved, "ok"), (data.Rejected, "bad"), (data.Pending, "warn") };
+                    double acc = 0;
+                }
+                <svg class="dga-donut" viewBox="0 0 140 140" role="img" aria-label="@L["CardStatus"]">
+                    <circle class="dga-donut-track" cx="70" cy="70" r="52" />
+                    @foreach (var (v, tone) in parts)
+                    {
+                        var len = data.Total == 0 ? 0 : v * 1.0 / data.Total * DonutC;
+                        if (len > 0)
+                        {
+                            <circle class="dga-donut-seg dga-stroke--@tone" cx="70" cy="70" r="52"
+                                    stroke-dasharray="@Dash(len, DonutC)" stroke-dashoffset="@((-acc).ToString("0.##", CultureInfo.InvariantCulture))"
+                                    transform="rotate(-90 70 70)" />
+                        }
+                        acc += len;
+                    }
+                    <text x="70" y="68" class="dga-donut-num">@data.Total</text>
+                    <text x="70" y="88" class="dga-donut-cap">@L["ColTotal"]</text>
+                </svg>
+                <ul class="dga-legend">
+                    <li><i class="dga-dot dga-fill--ok"></i><span>@L["StateApproved"]</span><b>@data.Approved</b><small>@SharePct(data.Approved, data.Total)</small></li>
+                    <li><i class="dga-dot dga-fill--bad"></i><span>@L["StateRejected"]</span><b>@data.Rejected</b><small>@SharePct(data.Rejected, data.Total)</small></li>
+                    <li><i class="dga-dot dga-fill--warn"></i><span>@L["StatePending"]</span><b>@data.Pending</b><small>@SharePct(data.Pending, data.Total)</small></li>
+                </ul>
+            </div>
+        </article>
+
+        <article class="dga-card">
+            <h2>@L["CardAging"]</h2>
+            <p class="dga-card-desc">@string.Format(L["DescAging"].Value, data.SlaHours)</p>
+            @{
+                var agingMax = Math.Max(1, data.PendingAging.Max());
+                var lower = new[] { 0, 24, 48, 72 };
+                var labels = new[] { L["AgeLt24"].Value, L["Age24"].Value, L["Age48"].Value, L["Age72"].Value };
+            }
+            <div class="dga-hbars">
+                @for (var i = 0; i < 4; i++)
+                {
+                    var n = data.PendingAging[i];
+                    var late = lower[i] >= data.SlaHours;
+                    <div class="dga-hbar-row">
+                        <span class="dga-hbar-label">@labels[i]</span>
+                        <span class="dga-hbar-track"><span class="dga-hbar @(late ? "dga-fill--bad" : "dga-fill--ok")" style="width:@Share(n, agingMax)%"></span></span>
+                        <b class="dga-hbar-value @(late && n > 0 ? "is-bad" : "")">@n</b>
+                    </div>
+                }
+            </div>
+        </article>
+    </section>
+
+    @* ================= By branch + longest waiting ================= *@
+    <section class="dga-grid-main @(data.Branches.Count > 1 ? "" : "is-single")">
+        @if (data.Branches.Count > 1)
+        {
+            <article class="dga-card">
+                <h2>@L["CardBranches"]</h2>
+                <p class="dga-card-desc">@L["DescBranches"]</p>
+                <div class="dga-table-scroll">
+                    <table class="dga-grid">
+                        <thead>
+                            <tr>
+                                <th>@L["ColBranch"]</th>
+                                <th>@L["ColTotal"]</th>
+                                <th>@L["ColConforming"]</th>
+                                <th>@L["ColNonConforming"]</th>
+                                <th>@L["ColPendingShort"]</th>
+                                <th>@L["ColAvgTime"]</th>
+                                <th>@L["ColLateRate"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var b in data.Branches)
+                            {
+                                <tr>
+                                    <th scope="row">@BranchName(b.NameAr, b.NameEn)</th>
+                                    <td class="num">@b.Total</td>
+                                    <td class="num @(b.Total - b.NonConforming > 0 ? "is-ok" : "")">@(b.Total - b.NonConforming)</td>
+                                    <td class="num @(b.NonConforming > 0 ? "is-bad" : "")">@b.NonConforming</td>
+                                    <td>
+                                        <span class="dga-cellbar"><b>@b.Pending</b><span class="dga-cellbar-track"><i class="dga-fill--warn" style="width:@Share(b.Pending, b.Total)%"></i></span></span>
+                                    </td>
+                                    <td class="num">@Duration(b.AvgHours)</td>
+                                    <td>
+                                        <span class="dga-cellbar"><b>@Pct(b.LateRate)</b><span class="dga-cellbar-track"><i class="dga-fill--@RateTone(b.LateRate)" style="width:@((b.LateRate ?? 0).ToString("0.##", CultureInfo.InvariantCulture))%"></i></span></span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+        }
+
+        <article class="dga-card">
+            <div class="dga-card-head">
+                <h2>@L["CardLongest"]</h2>
+                <MudButton Href="requests?state=overdue" Variant="Variant.Text" Color="Color.Primary" Size="Size.Small">@L["ViewRequests"]</MudButton>
+            </div>
+            <p class="dga-card-desc">@L["DescLongest"]</p>
+            @if (data.LongestWaiting.Count == 0)
+            {
+                <p class="dga-muted">—</p>
+            }
+            else
+            {
+                <ol class="dga-rank">
+                    @foreach (var (p, idx) in data.LongestWaiting.Select((p, i) => (p, i + 1)))
+                    {
+                        <li>
+                            <span class="dga-rank-n">@idx</span>
+                            <span class="dga-rank-main">
+                                <b class="dga-ltr">@p.CertificateNo@if (p.Result == ResultStatus.Failed) { <span class="dga-chip dga-chip--bad dga-chip--mini">@L["ResNonConforming"]</span> }</b>
+                                <small>@BranchName(p.BranchNameAr, p.BranchNameEn)@(string.IsNullOrWhiteSpace(p.Importer) ? "" : " · " + p.Importer)</small>
+                            </span>
+                            <span class="dga-chip @(p.Overdue ? "dga-chip--bad" : "dga-chip--warn")">@Duration(p.WaitHours)</span>
+                        </li>
+                    }
+                </ol>
+            }
+        </article>
+    </section>
+
+    @* ================= Glossary: how every figure is calculated ================= *@
+    <details class="dga-gloss">
+        <summary>
+            <MudIcon Icon="@Icons.Material.Outlined.MenuBook" />
+            <span>@L["GlossTitle"]</span>
+            <MudIcon Icon="@Icons.Material.Filled.ExpandMore" Class="dga-gloss-chevron" />
+        </summary>
+        <p class="dga-gloss-intro">@L["GlossIntro"]</p>
+        <dl class="dga-gloss-list">
+            <div><dt>@L["GlossConformingT"]</dt><dd>@L["GlossConformingD"]</dd></div>
+            <div><dt>@L["GlossReadyT"]</dt><dd>@L["GlossReadyD"]</dd></div>
+            <div><dt>@L["GlossDecisionT"]</dt><dd>@L["GlossDecisionD"]</dd></div>
+            <div><dt>@L["GlossSlaT"]</dt><dd>@string.Format(L["GlossSlaD"].Value, data.SlaHours)</dd></div>
+            <div><dt>@L["GlossTimeT"]</dt><dd>@L["GlossTimeD"]</dd></div>
+            <div><dt>@L["GlossLateT"]</dt><dd>@string.Format(L["GlossLateD"].Value, data.SlaHours)</dd></div>
+            <div><dt>@L["GlossOverdueT"]</dt><dd>@string.Format(L["GlossOverdueD"].Value, data.SlaHours)</dd></div>
+            <div><dt>@L["GlossSoonT"]</dt><dd>@string.Format(L["GlossSoonD"].Value, alerts?.WarnHours ?? 12)</dd></div>
+            <div class="dga-gloss-wide"><dt>@L["GlossDelayT"]</dt><dd>@L["GlossDelayD"] <bdi dir="ltr" class="dga-eq">(@data.DecidedLate + @data.PendingOverdue) ÷ @data.Total = @Pct(data.OverallDelayRate)</bdi></dd></div>
+            <div><dt>@L["GlossAvgT"]</dt><dd>@L["GlossAvgD"]</dd></div>
+            <div><dt>@L["GlossBranchT"]</dt><dd>@L["GlossBranchD"]</dd></div>
+            <div><dt>@L["GlossPeriodT"]</dt><dd>@L["GlossPeriodD"]</dd></div>
+        </dl>
+    </details>
+}
+
+@code {
+    private static readonly int[] PeriodOptions = [7, 30, 90, 365, 0];   // 0 = all time
+    private static readonly double DonutC = 2 * Math.PI * 52;
+    private static readonly double RingC = 2 * Math.PI * 34;
+
+    private DashboardData? data;
+    private AlertSummary? alerts;
+    private IReadOnlyList<Branch> branches = [];
+    private int userId, days = 30, branchId, resultFilter;   // resultFilter: 0 = all, 1 = conforming, 3 = non-conforming
+    private bool loading;
+
+    private static bool IsArabic => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    private static string BranchName(string ar, string? en) => IsArabic || string.IsNullOrWhiteSpace(en) ? ar : en;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var principal = (await AuthState.GetAuthenticationStateAsync()).User;
+        _ = int.TryParse(principal.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out userId);
+        if (userId != 0) branches = await RequestSvc.GetAuthorizedBranchesAsync(userId);
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        if (userId == 0) return;
+        loading = true;
+        try
+        {
+            data = await Dashboards.GetAsync(new DashboardQuery(userId, branchId == 0 ? null : branchId, days == 0 ? null : days,
+                resultFilter == 0 ? null : (ResultStatus)resultFilter));
+            alerts = await Alerts.GetAsync(userId, maxItems: 0);
+        }
+        finally { loading = false; }
+    }
+
+    private async Task OnDaysChanged(int d) { days = d; await Load(); }
+    private async Task OnBranchChanged(int b) { branchId = b; await Load(); }
+    private async Task OnResultChanged(int r) { resultFilter = r; await Load(); }
+
+    private string PeriodLabel(int d) => d switch
+    {
+        7 => L["DashPeriod7"].Value, 30 => L["DashPeriod30"].Value, 90 => L["DashPeriod90"].Value,
+        365 => L["DashPeriod365"].Value, _ => L["DashPeriodAll"].Value
+    };
+
+    // ---- formatting (Latin digits in both languages, like the rest of the app) ----
+    private string Duration(double? hours)
+    {
+        if (hours is null) return "—";
+        var h = hours.Value;
+        if (h < 1) return $"{Math.Round(h * 60).ToString("0", CultureInfo.InvariantCulture)} {L["UnitMin"]}";
+        if (h < 48) return $"{h.ToString("0.#", CultureInfo.InvariantCulture)} {L["UnitHour"]}";
+        return $"{(h / 24).ToString("0.#", CultureInfo.InvariantCulture)} {L["UnitDay"]}";
+    }
+
+    private string HoursText(int hours) => $"{hours.ToString(CultureInfo.InvariantCulture)} {L["UnitHour"]}";
+
+    private static string Pct(double? v) => v is null ? "—" : $"{v.Value.ToString("0.#", CultureInfo.InvariantCulture)}%";
+    private static string SharePct(int part, int whole) => whole == 0 ? "0%" : $"{(part * 100.0 / whole).ToString("0.#", CultureInfo.InvariantCulture)}%";
+    private static string Share(int part, int whole) => whole == 0 ? "0" : (part * 100.0 / whole).ToString("0.##", CultureInfo.InvariantCulture);
+    private static string Dash(double len, double circumference) =>
+        $"{len.ToString("0.##", CultureInfo.InvariantCulture)} {Math.Max(0, circumference - len).ToString("0.##", CultureInfo.InvariantCulture)}";
+
+    // ---- status colours: ok < 10 %, warn < 25 %, bad otherwise ----
+    private static string RateTone(double? rate) => rate is null ? "ok" : rate < 10 ? "ok" : rate < 25 ? "warn" : "bad";
+
+    // Average decision time vs the target: the bar spans 125 % of the target, the tick marks the target itself.
+    private static string MeterPct(DashboardData d) =>
+        d.AvgHours is null ? "0" : (Math.Min(1, d.AvgHours.Value / (d.SlaHours * 1.25)) * 100).ToString("0.##", CultureInfo.InvariantCulture);
+    private static string AvgTone(DashboardData d) =>
+        d.AvgHours is null ? "ok" : d.AvgHours <= d.SlaHours * 0.75 ? "ok" : d.AvgHours <= d.SlaHours ? "warn" : "bad";
+}

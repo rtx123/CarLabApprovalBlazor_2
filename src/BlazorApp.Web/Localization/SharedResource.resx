@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <!-- Layout -->
+  <data name="AppName" xml:space="preserve"><value>Car Lab Approvals</value></data>
+  <data name="NavHome" xml:space="preserve"><value>Dashboard</value></data>
+  <data name="NavRequests" xml:space="preserve"><value>Requests</value></data>
+  <data name="MenuLabel" xml:space="preserve"><value>Menu</value></data>
+  <data name="SwitchLanguage" xml:space="preserve"><value>العربية</value></data>
+  <data name="DarkMode" xml:space="preserve"><value>Dark mode</value></data>
+  <data name="LightMode" xml:space="preserve"><value>Light mode</value></data>
+  <data name="SignOut" xml:space="preserve"><value>Sign out</value></data>
+
+  <!-- Footer -->
+  <data name="FooterApprovals" xml:space="preserve"><value>Approvals</value></data>
+  <data name="FooterAccount" xml:space="preserve"><value>Account</value></data>
+  <data name="FooterSignedInAs" xml:space="preserve"><value>Signed in as {0}</value></data>
+  <data name="FooterSignIn" xml:space="preserve"><value>Sign in</value></data>
+  <data name="FooterCopyright" xml:space="preserve"><value>All rights reserved © {0} {1}</value></data>
+  <data name="FooterTerms" xml:space="preserve"><value>Terms and Conditions</value></data>
+  <data name="FooterPrivacy" xml:space="preserve"><value>Privacy Policy</value></data>
+  <data name="OrganizationName" xml:space="preserve"><value>SASO</value></data>
+
+  <!-- Home -->
+  <data name="HomeIntro" xml:space="preserve"><value>Review car lab results and approve or reject certificates.</value></data>
+  <data name="HomeOpenRequests" xml:space="preserve"><value>Open requests</value></data>
+
+  <!-- Login -->
+  <data name="LoginSubtitle" xml:space="preserve"><value>Sign in with your directory account</value></data>
+  <data name="LoginUserName" xml:space="preserve"><value>User name</value></data>
+  <data name="LoginPassword" xml:space="preserve"><value>Password</value></data>
+  <data name="LoginSubmit" xml:space="preserve"><value>Sign in</value></data>
+  <data name="LoginUserNameRequired" xml:space="preserve"><value>Enter your user name.</value></data>
+  <data name="LoginPasswordRequired" xml:space="preserve"><value>Enter your password.</value></data>
+  <data name="LoginInvalid" xml:space="preserve"><value>Invalid user name or password.</value></data>
+  <data name="LoginNotRegistered" xml:space="preserve"><value>Your account is valid but has no access to this application. Contact an administrator.</value></data>
+  <data name="LoginUnavailable" xml:space="preserve"><value>The directory service is unavailable. Please try again later.</value></data>
+
+  <!-- Requests -->
+  <data name="RequestsTitle" xml:space="preserve"><value>Car lab requests</value></data>
+  <data name="FilterStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="FilterBranch" xml:space="preserve"><value>Branch</value></data>
+  <data name="FilterAllBranches" xml:space="preserve"><value>All my branches</value></data>
+  <data name="FilterSearch" xml:space="preserve"><value>Search (certificate, VIN, importer)</value></data>
+  <data name="NotRegisteredAlert" xml:space="preserve"><value>Your account is not registered in this application.</value></data>
+  <data name="ViewOnlyAlert" xml:space="preserve"><value>This user can view but not approve (not a head or delegate).</value></data>
+  <data name="ApproveSelected" xml:space="preserve"><value>Approve selected ({0})</value></data>
+  <data name="RejectSelected" xml:space="preserve"><value>Reject selected ({0})</value></data>
+  <data name="NotesPlaceholder" xml:space="preserve"><value>Notes (optional)</value></data>
+  <data name="ColCertificate" xml:space="preserve"><value>Certificate</value></data>
+  <data name="ColVin" xml:space="preserve"><value>VIN</value></data>
+  <data name="ColImporter" xml:space="preserve"><value>Importer</value></data>
+  <data name="ColBranch" xml:space="preserve"><value>Branch</value></data>
+  <data name="ColLabResult" xml:space="preserve"><value>Lab result</value></data>
+  <data name="ColStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="NoRequests" xml:space="preserve"><value>No requests found.</value></data>
+  <data name="Loading" xml:space="preserve"><value>Loading...</value></data>
+  <data name="StateAll" xml:space="preserve"><value>All</value></data>
+  <data name="StatePending" xml:space="preserve"><value>Pending</value></data>
+  <data name="StateApproved" xml:space="preserve"><value>Approved</value></data>
+  <data name="StateRejected" xml:space="preserve"><value>Rejected</value></data>
+  <data name="ResultPassed" xml:space="preserve"><value>Passed</value></data>
+  <data name="ResultFailed" xml:space="preserve"><value>Failed</value></data>
+
+  <!-- Decisions: dialog + toasts + errors -->
+  <data name="DialogApproveTitle" xml:space="preserve"><value>Approve requests</value></data>
+  <data name="DialogRejectTitle" xml:space="preserve"><value>Reject requests</value></data>
+  <data name="DialogApproveMessage" xml:space="preserve"><value>Approve the {0} selected request(s)? This decision is final and cannot be changed.</value></data>
+  <data name="DialogRejectMessage" xml:space="preserve"><value>Reject the {0} selected request(s)? This decision is final and cannot be changed.</value></data>
+  <data name="DialogApprove" xml:space="preserve"><value>Approve</value></data>
+  <data name="DialogReject" xml:space="preserve"><value>Reject</value></data>
+  <data name="DialogCancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="ToastApproved" xml:space="preserve"><value>{0} request(s) approved.</value></data>
+  <data name="ToastRejected" xml:space="preserve"><value>{0} request(s) rejected.</value></data>
+  <data name="ToastSkipped" xml:space="preserve"><value>{0} skipped (not pending or not in your branches).</value></data>
+  <data name="ErrNoSelection" xml:space="preserve"><value>No requests selected.</value></data>
+  <data name="ErrNotAllowed" xml:space="preserve"><value>You are not allowed to approve or reject requests.</value></data>
+
+  <!-- Delay alerts -->
+  <data name="AlertTitle" xml:space="preserve"><value>Delay alerts</value></data>
+  <data name="AlertOverdueCount" xml:space="preserve"><value>{0} overdue</value></data>
+  <data name="AlertDueSoonCount" xml:space="preserve"><value>{0} due soon</value></data>
+  <data name="AlertNone" xml:space="preserve"><value>No delay alerts. Everything is within target.</value></data>
+  <data name="AlertOverdueBy" xml:space="preserve"><value>Overdue by {0}</value></data>
+  <data name="AlertDueIn" xml:space="preserve"><value>Due in {0}</value></data>
+  <data name="AlertViewAll" xml:space="preserve"><value>View overdue requests</value></data>
+  <data name="AlertBanner" xml:space="preserve"><value>{0} request(s) are overdue and {1} are close to the deadline, awaiting a decision (all periods).</value></data>
+  <data name="StateOverdue" xml:space="preserve"><value>Overdue</value></data>
+  <data name="WaitingFor" xml:space="preserve"><value>Waiting {0}</value></data>
+
+  <!-- Dashboard -->
+  <data name="DashSubtitle" xml:space="preserve"><value>Lab results (conforming and non-conforming) for the branches you can access.</value></data>
+  <data name="DashPeriod" xml:space="preserve"><value>Period</value></data>
+  <data name="DashPeriod7" xml:space="preserve"><value>Last 7 days</value></data>
+  <data name="DashPeriod30" xml:space="preserve"><value>Last 30 days</value></data>
+  <data name="DashPeriod90" xml:space="preserve"><value>Last 90 days</value></data>
+  <data name="DashPeriod365" xml:space="preserve"><value>Last 12 months</value></data>
+  <data name="DashPeriodAll" xml:space="preserve"><value>All time</value></data>
+  <data name="DashSla" xml:space="preserve"><value>Target: decision within {0} hours of the result being ready.</value></data>
+  <data name="DashEmpty" xml:space="preserve"><value>No vehicles in this period.</value></data>
+  <data name="DashUpdated" xml:space="preserve"><value>Updated {0}</value></data>
+  <data name="DashRefresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="KpiTotal" xml:space="preserve"><value>Vehicles</value></data>
+  <data name="KpiTotalDetail" xml:space="preserve"><value>{0} conforming · {1} non-conforming</value></data>
+  <data name="ResConforming" xml:space="preserve"><value>Conforming</value></data>
+  <data name="ResNonConforming" xml:space="preserve"><value>Non-conforming</value></data>
+  <data name="DashResult" xml:space="preserve"><value>Lab result</value></data>
+  <data name="ColConforming" xml:space="preserve"><value>Conforming</value></data>
+  <data name="ColNonConforming" xml:space="preserve"><value>Non-conforming</value></data>
+  <data name="KpiAllOnTime" xml:space="preserve"><value>All within target</value></data>
+  <data name="KpiSlaTarget" xml:space="preserve"><value>Target {0}</value></data>
+  <data name="KpiPending" xml:space="preserve"><value>Pending decision</value></data>
+  <data name="KpiPendingOverdue" xml:space="preserve"><value>{0} overdue</value></data>
+  <data name="KpiAvgTime" xml:space="preserve"><value>Average decision time</value></data>
+  <data name="KpiMedian" xml:space="preserve"><value>Median {0}</value></data>
+  <data name="KpiDelayRate" xml:space="preserve"><value>Delay rate</value></data>
+  <data name="KpiDelayDetail" xml:space="preserve"><value>{0} decided after the target · {1} still waiting past it</value></data>
+  <data name="InfoLabel" xml:space="preserve"><value>What does this mean?</value></data>
+  <data name="TipTotal" xml:space="preserve"><value>All vehicles with a lab result in the branches you can access, created in the selected period. Conforming = lab result "passed"; non-conforming = "failed". Use the Lab result filter to focus on one.</value></data>
+  <data name="TipPending" xml:space="preserve"><value>Vehicles that have no decision yet (approve or reject). "Overdue" means the request has been waiting longer than the target of {0} hours since its result was ready.</value></data>
+  <data name="TipAvgTime" xml:space="preserve"><value>Average time from the result being ready until a decision was made, counting only decided requests. The median is the middle value and is less affected by a few very slow cases. The black tick on the bar marks the target ({0} hours).</value></data>
+  <data name="TipDelay" xml:space="preserve"><value>Share of vehicles that went past the {0}-hour target. It counts two cases: (1) decisions that were made after the target, and (2) requests still waiting that are already past it. Formula: (late decisions + overdue waiting) ÷ all vehicles. Green: under 10%, amber: 10–25%, red: 25% or more.</value></data>
+  <data name="GlossTitle" xml:space="preserve"><value>How are these figures calculated?</value></data>
+  <data name="GlossIntro" xml:space="preserve"><value>Definitions of the terms used on this page, so every number can be checked.</value></data>
+  <data name="GlossConformingT" xml:space="preserve"><value>Conforming and non-conforming</value></data>
+  <data name="GlossConformingD" xml:space="preserve"><value>Conforming: the lab result is "passed". Non-conforming: the lab result is "failed". Both need a decision (approval or rejection) and are counted together, unless you pick one in the Lab result filter. Only branches you are authorized for are included.</value></data>
+  <data name="GlossReadyT" xml:space="preserve"><value>Start of the clock</value></data>
+  <data name="GlossReadyD" xml:space="preserve"><value>The moment the request was created in the system, when its lab result became ready for a decision. Every time on this page is measured from here.</value></data>
+  <data name="GlossDecisionT" xml:space="preserve"><value>Decision</value></data>
+  <data name="GlossDecisionD" xml:space="preserve"><value>An approval or a rejection by an authorized head or delegate. Only the first decision on a request is counted.</value></data>
+  <data name="GlossSlaT" xml:space="preserve"><value>Target (deadline)</value></data>
+  <data name="GlossSlaD" xml:space="preserve"><value>The time allowed to make a decision: {0} hours from the start of the clock. It is set in the application settings (Dashboard:SlaHours).</value></data>
+  <data name="GlossTimeT" xml:space="preserve"><value>Decision time</value></data>
+  <data name="GlossTimeD" xml:space="preserve"><value>Time of the decision minus the start of the clock. The average and median use decided requests only.</value></data>
+  <data name="GlossLateT" xml:space="preserve"><value>Late decision</value></data>
+  <data name="GlossLateD" xml:space="preserve"><value>A request that was decided, but only after more than {0} hours.</value></data>
+  <data name="GlossOverdueT" xml:space="preserve"><value>Overdue and waiting</value></data>
+  <data name="GlossOverdueD" xml:space="preserve"><value>A request with no decision yet that has already been waiting longer than {0} hours.</value></data>
+  <data name="GlossSoonT" xml:space="preserve"><value>Due soon</value></data>
+  <data name="GlossSoonD" xml:space="preserve"><value>A waiting request that is within {0} hours of reaching the target. It raises an amber alert so it can be handled before it becomes late.</value></data>
+  <data name="GlossDelayT" xml:space="preserve"><value>Delay rate</value></data>
+  <data name="GlossDelayD" xml:space="preserve"><value>(late decisions + overdue waiting) ÷ all vehicles in the period. With the current figures:</value></data>
+  <data name="GlossAvgT" xml:space="preserve"><value>Average and median</value></data>
+  <data name="GlossAvgD" xml:space="preserve"><value>The average adds all decision times and divides by their number. The median is the middle value and ignores a few extreme cases. If the average is much higher than the median, a few requests were very slow.</value></data>
+  <data name="GlossBranchT" xml:space="preserve"><value>Late decisions (by branch)</value></data>
+  <data name="GlossBranchD" xml:space="preserve"><value>Within a branch: late decisions ÷ the branch's decided requests. Requests still waiting are not included, unlike the overall delay rate.</value></data>
+  <data name="GlossPeriodT" xml:space="preserve"><value>Period filter</value></data>
+  <data name="GlossPeriodD" xml:space="preserve"><value>Filters by the request creation date. The delay alerts (bell and banner) always cover all periods.</value></data>
+  <data name="DescStatus" xml:space="preserve"><value>How the vehicles are split between approved, rejected and still waiting for a decision.</value></data>
+  <data name="DescAging" xml:space="preserve"><value>Requests still waiting for a decision, grouped by how long they have waited. Red bars are past the {0}-hour target.</value></data>
+  <data name="DescBranches" xml:space="preserve"><value>Pending decision shows how many are waiting (and their share of the branch). Late decisions is the share of the branch's decided requests that took longer than the target; it does not include requests still waiting.</value></data>
+  <data name="DescLongest" xml:space="preserve"><value>The oldest requests still waiting for a decision. Red = past the target, amber = still within it.</value></data>
+  <data name="CardStatus" xml:space="preserve"><value>Status distribution</value></data>
+  <data name="CardAging" xml:space="preserve"><value>Pending by waiting time</value></data>
+  <data name="AgeLt24" xml:space="preserve"><value>Under 24 h</value></data>
+  <data name="Age24" xml:space="preserve"><value>24–48 h</value></data>
+  <data name="Age48" xml:space="preserve"><value>48–72 h</value></data>
+  <data name="Age72" xml:space="preserve"><value>Over 72 h</value></data>
+  <data name="CardBranches" xml:space="preserve"><value>By branch</value></data>
+  <data name="ColTotal" xml:space="preserve"><value>Total</value></data>
+  <data name="ColPendingShort" xml:space="preserve"><value>Pending decision</value></data>
+  <data name="ColAvgTime" xml:space="preserve"><value>Avg. time</value></data>
+  <data name="ColLateRate" xml:space="preserve"><value>Late decisions</value></data>
+  <data name="CardLongest" xml:space="preserve"><value>Longest-waiting requests</value></data>
+  <data name="ColWaiting" xml:space="preserve"><value>Waiting</value></data>
+  <data name="TagOverdue" xml:space="preserve"><value>Overdue</value></data>
+  <data name="TagOnTime" xml:space="preserve"><value>Within target</value></data>
+  <data name="ViewRequests" xml:space="preserve"><value>Open requests</value></data>
+  <data name="UnitMin" xml:space="preserve"><value>min</value></data>
+  <data name="UnitHour" xml:space="preserve"><value>h</value></data>
+  <data name="UnitDay" xml:space="preserve"><value>d</value></data>
+
+  <!-- PDF viewer -->
+  <data name="ColPdf" xml:space="preserve"><value>PDF</value></data>
+  <data name="PdfView" xml:space="preserve"><value>View PDF</value></data>
+  <data name="PdfTitle" xml:space="preserve"><value>Certificate {0}</value></data>
+  <data name="PdfDownload" xml:space="preserve"><value>Download</value></data>
+  <data name="PdfOpenNewTab" xml:space="preserve"><value>Open in new tab</value></data>
+  <data name="PdfClose" xml:space="preserve"><value>Close</value></data>
+  <data name="PdfFallback" xml:space="preserve"><value>Your browser cannot display PDF files here. Use Download instead.</value></data>
+
+  <!-- Pager -->
+  <data name="PagerRowsPerPage" xml:space="preserve"><value>Rows per page</value></data>
+  <data name="PagerRange" xml:space="preserve"><value>{0}-{1} of {2}</value></data>
+  <data name="PagerPrev" xml:space="preserve"><value>Previous page</value></data>
+  <data name="PagerNext" xml:space="preserve"><value>Next page</value></data>
+  <data name="PagerPage" xml:space="preserve"><value>Page {0}</value></data>
+  <data name="PagerNav" xml:space="preserve"><value>Pagination</value></data>
+
+  <!-- Not found -->
+  <data name="NotFoundTitle" xml:space="preserve"><value>Not found</value></data>
+  <data name="NotFoundText" xml:space="preserve"><value>Sorry, the content you are looking for does not exist.</value></data>
+</root>

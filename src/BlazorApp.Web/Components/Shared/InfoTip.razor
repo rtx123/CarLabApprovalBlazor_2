@@ -1,0 +1,21 @@
+@inject IStringLocalizer<SharedResource> L
+
+@* Small "i" button that explains a metric. Works on hover, keyboard focus and tap. *@
+<MudTooltip Arrow="true" Placement="Placement.Bottom" Delay="100" ShowOnFocus="true" ShowOnClick="true" RootClass="dga-info-root">
+    <ChildContent>
+        <button type="button" class="dga-info" aria-label="@L["InfoLabel"]: @Text">
+            <MudIcon Icon="@Icons.Material.Outlined.Info" Size="Size.Small" />
+        </button>
+    </ChildContent>
+    <TooltipContent>
+        <div class="dga-tip-body">
+            @if (!string.IsNullOrEmpty(Title)) { <b>@Title</b> }
+            <span>@Text</span>
+        </div>
+    </TooltipContent>
+</MudTooltip>
+
+@code {
+    [Parameter] public string? Title { get; set; }
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+}

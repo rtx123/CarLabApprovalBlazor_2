@@ -1,0 +1,97 @@
+/*
+  DGA design tokens - extracted from the "Foundations - Platforms Code (Community)" Figma file
+  (Variables: Primitives, Themes, Typography, Radius, Containers).
+  Primitives are raw values; the semantic tokens below map them to roles, as in the Figma "Themes" collection.
+*/
+:root {
+  /* ---- Primitives ---- */
+  --dga-white: #FFFFFF;
+  --dga-black: #161616;
+
+  --dga-green-25: #F7FDF9;  --dga-green-50: #F3FCF6;  --dga-green-100: #DFF6E7; --dga-green-200: #B8EACB;
+  --dga-green-300: #88D8AD; --dga-green-400: #54C08A; --dga-green-500: #25935F; --dga-green-600: #1B8354; /* primary */
+  --dga-green-700: #166A45; --dga-green-800: #14573A; --dga-green-900: #104631; --dga-green-950: #092A1E;
+
+  --dga-gold-50: #FFFEF2;  --dga-gold-200: #FCF3BD; --dga-gold-400: #F7D54D; --dga-gold-600: #DBA102; /* secondary */
+  --dga-gold-700: #B87B02; --dga-gold-900: #6E3C00;
+
+  --dga-lavender-50: #F9F5FA; --dga-lavender-500: #80519F; /* tertiary */ --dga-lavender-700: #532D75;
+
+  --dga-neutral-25: #FCFCFD;  --dga-neutral-50: #F9FAFB;  --dga-neutral-100: #F3F4F6; --dga-neutral-200: #E5E7EB;
+  --dga-neutral-300: #D2D6DB; --dga-neutral-400: #9DA4AE; --dga-neutral-500: #6C737F; --dga-neutral-600: #4D5761;
+  --dga-neutral-700: #384250; --dga-neutral-800: #1F2A37; --dga-neutral-900: #111927; --dga-neutral-950: #0D121C;
+
+  --dga-success-600: #079455; --dga-success-700: #067647; --dga-success-50: #ECFDF3; --dga-success-200: #ABEFC6;
+  --dga-info-600:    #1570EF; --dga-info-700:    #175CD3; --dga-info-50:    #EFF8FF; --dga-info-200:    #B2DDFF;
+  --dga-warning-600: #DC6803; --dga-warning-700: #B54708; --dga-warning-50: #FFFAEB; --dga-warning-200: #FEDF89;
+  --dga-error-600:   #D92D20; --dga-error-700:   #B42318; --dga-error-50:   #FEF3F2; --dga-error-200:   #FECDCA;
+
+  /* ---- Shape / layout ---- */
+  --dga-radius-sm: 4px; --dga-radius-md: 8px; --dga-radius-lg: 16px; --dga-radius-xl: 24px; --dga-radius-full: 9999px;
+  --dga-container-max: 1280px; --dga-container-padding: 32px;
+
+  --dga-font: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* ---- Semantic (Light) ---- */
+  --dga-bg-body: var(--dga-neutral-50);
+  --dga-bg-card: var(--dga-white);
+  --dga-bg-nav-header: var(--dga-green-800);
+  --dga-text-default: var(--dga-black);
+  --dga-text-display: var(--dga-neutral-800);
+  --dga-text-paragraph: var(--dga-neutral-700);
+  --dga-text-secondary: var(--dga-neutral-500);
+  --dga-text-primary: var(--dga-green-600);
+  --dga-border-default: var(--dga-neutral-300);
+  --dga-border-input: var(--dga-neutral-400);
+  --dga-button-primary: var(--dga-green-600);
+  --dga-button-primary-hover: var(--dga-green-700);
+  --dga-button-primary-pressed: var(--dga-green-900);
+  --dga-button-danger: var(--dga-error-600);
+  --dga-button-danger-hover: var(--dga-error-700);
+  --dga-button-danger-pressed: #7A271A; /* Red 900 */
+
+  /* Table (Figma: table-*) */
+  --dga-table-head-text: var(--dga-neutral-700);
+  --dga-table-head-bg: var(--dga-neutral-100);
+  --dga-table-row-bg: var(--dga-neutral-50);
+  --dga-table-row-hover: var(--dga-neutral-100);
+  --dga-table-row-selected: var(--dga-green-50);
+  --dga-table-border: var(--dga-neutral-300);
+
+  /* Tags (Figma: tag-*; "light" variants) */
+  --dga-tag-success-bg: var(--dga-success-50);  --dga-tag-success-text: #085D3A; --dga-tag-success-border: var(--dga-success-200);
+  --dga-tag-error-bg:   var(--dga-error-50);    --dga-tag-error-text:   #912018; --dga-tag-error-border:   var(--dga-error-200);
+  --dga-tag-warning-bg: var(--dga-warning-50);  --dga-tag-warning-text: #93370D; --dga-tag-warning-border: var(--dga-warning-200);
+  --dga-tag-neutral-bg: var(--dga-neutral-50);  --dga-tag-neutral-text: var(--dga-neutral-800); --dga-tag-neutral-border: var(--dga-neutral-200);
+}
+
+@media (max-width: 767.98px) { :root { --dga-container-padding: 16px; } }
+
+/* ---- Semantic (Dark) ---- */
+:root[data-theme="dark"], .dga-dark {
+  --dga-bg-body: var(--dga-neutral-900);
+  --dga-bg-card: var(--dga-neutral-800);
+  --dga-text-default: var(--dga-white);
+  --dga-text-display: var(--dga-neutral-50);
+  --dga-text-paragraph: var(--dga-neutral-100);
+  --dga-text-secondary: var(--dga-neutral-200);
+  --dga-text-primary: var(--dga-green-400);
+  --dga-border-default: var(--dga-neutral-500);
+  --dga-border-input: var(--dga-neutral-500);
+
+  --dga-table-head-text: var(--dga-neutral-300);
+  --dga-table-head-bg: var(--dga-neutral-900);
+  --dga-table-row-bg: var(--dga-neutral-900);
+  --dga-table-row-hover: var(--dga-neutral-700); /* Figma has Neutral/100 here (light) - unreadable with white text */
+  --dga-table-row-selected: rgba(27,131,84,.2);
+  --dga-table-border: var(--dga-neutral-600);
+
+  --dga-tag-success-bg: rgba(7,148,85,.2);  --dga-tag-success-text: var(--dga-success-200); --dga-tag-success-border: #075E3D;
+  --dga-tag-error-bg:   rgba(217,45,32,.2); --dga-tag-error-text:   #FDA29B; --dga-tag-error-border:   #7A271A;
+  --dga-tag-warning-bg: rgba(220,104,3,.2); --dga-tag-warning-text: #FEC84B; --dga-tag-warning-border: #93370D;
+  --dga-tag-neutral-bg: var(--dga-neutral-800); --dga-tag-neutral-text: var(--dga-neutral-100); --dga-tag-neutral-border: var(--dga-neutral-600);
+}
+
+/* Effects (Figma: Shadows/shadow-3xl - value inferred from the Untitled-UI scale the file is built on) */
+:root { --dga-shadow-3xl: 0 32px 64px -12px rgba(16, 24, 40, 0.14); }
+.dga-dark { --dga-shadow-3xl: 0 32px 64px -12px rgba(0, 0, 0, 0.5); }

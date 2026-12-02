@@ -1,0 +1,99 @@
+@implements IDisposable
+@using System.Globalization
+@using BlazorApp.Infrastructure.Services
+@using BlazorApp.Web.Components.Shared
+@inject IAlertService Alerts
+@inject AuthenticationStateProvider AuthState
+@inject IStringLocalizer<SharedResource> L
+
+@* Header bell: badge = overdue + due-soon (red when anything is overdue, amber otherwise). Refreshes every minute. *@
+<MudBadge Content="@(summary?.Total ?? 0)" Visible="@((summary?.Total ?? 0) > 0)" Overlap="true"
+          Color="@(summary?.Overdue > 0 ? Color.Error : Color.Warning)" Max="99" Class="dga-bell">
+<MudMenu Icon="@(summary?.Total > 0 ? Icons.Material.Filled.NotificationsActive : Icons.Material.Filled.Notifications)"
+         Color="Color.Default" AriaLabel="@L["AlertTitle"]" title="@L["AlertTitle"]"
+         AnchorOrigin="Origin.BottomCenter" TransformOrigin="Origin.TopCenter" ListClass="dga-alert-list">
+    <ChildContent>
+        <div class="dga-alert-head">
+            <b>@L["AlertTitle"]</b>
+            @if (summary is { Total: > 0 })
+            {
+                <span class="dga-alert-counts">
+                    @if (summary.Overdue > 0) { <span class="dga-alert-count dga-alert-count--bad">@string.Format(L["AlertOverdueCount"].Value, summary.Overdue)</span> }
+                    @if (summary.DueSoon > 0) { <span class="dga-alert-count dga-alert-count--warn">@string.Format(L["AlertDueSoonCount"].Value, summary.DueSoon)</span> }
+                </span>
+            }
+        </div>
+
+        @if (summary is null || summary.Total == 0)
+        {
+            <div class="dga-alert-empty">@L["AlertNone"]</div>
+        }
+        else
+        {
+            @foreach (var a in summary.Items)
+            {
+                <MudMenuItem Href="requests?state=overdue">
+                    <div class="dga-alert-item">
+                        <span class="dga-alert-main">
+                            <b class="dga-ltr">@a.CertificateNo</b>
+                            <small>@BranchName(a.BranchNameAr, a.BranchNameEn)</small>
+                        </span>
+                        <MudChip T="string" Size="Size.Small" Class="@("dga-tag " + (a.Overdue ? "dga-tag--error" : "dga-tag--warning"))">
+                            @string.Format((a.Overdue ? L["AlertOverdueBy"] : L["AlertDueIn"]).Value, DurationFormat.Format(a.HoursFromSla, L))
+                        </MudChip>
+                    </div>
+                </MudMenuItem>
+            }
+            <MudMenuItem Href="requests?state=overdue" Class="dga-alert-all">@L["AlertViewAll"]</MudMenuItem>
+        }
+    </ChildContent>
+</MudMenu>
+</MudBadge>
+
+@code {
+    private AlertSummary? summary;
+    private int userId;
+    private PeriodicTimer? timer;
+    private readonly CancellationTokenSource cts = new();
+
+    private static bool IsArabic => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    private static string BranchName(string ar, string? en) => IsArabic || string.IsNullOrWhiteSpace(en) ? ar : en;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var principal = (await AuthState.GetAuthenticationStateAsync()).User;
+        _ = int.TryParse(principal.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out userId);
+        if (userId == 0) return;
+
+        await Refresh();
+        _ = PollAsync();
+    }
+
+    private async Task Refresh()
+    {
+        try { summary = await Alerts.GetAsync(userId, ct: cts.Token); }
+        catch (OperationCanceledException) { }
+        catch { /* the bell must never break the page; keep the last known state */ }
+    }
+
+    private async Task PollAsync()
+    {
+        timer = new PeriodicTimer(TimeSpan.FromSeconds(60));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cts.Token))
+            {
+                await Refresh();
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    public void Dispose()
+    {
+        cts.Cancel();
+        timer?.Dispose();
+        cts.Dispose();
+    }
+}
