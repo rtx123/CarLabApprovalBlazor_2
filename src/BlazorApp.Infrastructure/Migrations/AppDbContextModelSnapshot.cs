@@ -1032,6 +1032,22 @@ namespace BlazorApp.Infrastructure.Migrations
                             Name = "GeneralSupervisor",
                             NameAr = "المشرف العام",
                             NameEn = "General Supervisor"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            CanApprove = false,
+                            Name = "LogsViewer",
+                            NameAr = "عارض السجلات",
+                            NameEn = "Logs Viewer"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            CanApprove = false,
+                            Name = "UserAdmin",
+                            NameAr = "مدير المستخدمين والصلاحيات",
+                            NameEn = "User Administrator"
                         });
                 });
 

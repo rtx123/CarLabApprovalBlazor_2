@@ -1,5 +1,5 @@
 @page "/logs"
-@attribute [Authorize(Roles = RoleNames.GeneralSupervisor)]
+@attribute [Authorize(Roles = RoleNames.LogsAccess)]
 @implements IAsyncDisposable
 @using System.Globalization
 @using BlazorApp.Domain.Entities

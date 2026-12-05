@@ -263,4 +263,33 @@
   <data name="LocUnsupported" xml:space="preserve"><value>المتصفح لا يدعم الموقع</value></data>
   <data name="AccessDeniedTitle" xml:space="preserve"><value>غير مصرح لك</value></data>
   <data name="AccessDeniedText" xml:space="preserve"><value>ليس لديك صلاحية لفتح هذه الصفحة.</value></data>
+  <data name="NavUsers" xml:space="preserve"><value>المستخدمون</value></data>
+  <data name="UsersTitle" xml:space="preserve"><value>المستخدمون والصلاحيات</value></data>
+  <data name="UsersSubtitle" xml:space="preserve"><value>إضافة المستخدمين ومنحهم الأدوار وفروع الاعتماد.</value></data>
+  <data name="UsersSearch" xml:space="preserve"><value>بحث بالاسم أو البريد</value></data>
+  <data name="UsersAdd" xml:space="preserve"><value>إضافة مستخدم</value></data>
+  <data name="UsersEdit" xml:space="preserve"><value>تعديل المستخدم</value></data>
+  <data name="UsersColName" xml:space="preserve"><value>اسم المستخدم</value></data>
+  <data name="UsersColEmail" xml:space="preserve"><value>البريد الإلكتروني</value></data>
+  <data name="UsersColBranch" xml:space="preserve"><value>الفرع الأساسي</value></data>
+  <data name="UsersColRoles" xml:space="preserve"><value>الأدوار</value></data>
+  <data name="UsersColApprovalBranches" xml:space="preserve"><value>فروع الاعتماد</value></data>
+  <data name="UsersColStatus" xml:space="preserve"><value>الحالة</value></data>
+  <data name="UsersActive" xml:space="preserve"><value>نشط</value></data>
+  <data name="UsersInactive" xml:space="preserve"><value>موقوف</value></data>
+  <data name="UsersNone" xml:space="preserve"><value>لا يوجد مستخدمون.</value></data>
+  <data name="UsersCanApprove" xml:space="preserve"><value>يملك الاعتماد</value></data>
+  <data name="UsersEmailHelp" xml:space="preserve"><value>يجب أن يطابق بريد المستخدم في Active Directory المستخدم عند الدخول.</value></data>
+  <data name="UsersApprovalBranchesHelp" xml:space="preserve"><value>الفروع التي يستطيع المستخدم اعتماد طلباتها (للأدوار التي تملك الاعتماد).</value></data>
+  <data name="UsersSaved" xml:space="preserve"><value>تم حفظ المستخدم. تُطبَّق التغييرات عند دخوله القادم.</value></data>
+  <data name="UsersSavedSelf" xml:space="preserve"><value>تم الحفظ. سجّل الخروج ثم الدخول لتطبيق التغييرات على حسابك.</value></data>
+  <data name="UsersErrorRequired" xml:space="preserve"><value>اسم المستخدم والبريد الإلكتروني والفرع الأساسي حقول مطلوبة.</value></data>
+  <data name="UsersErrorInvalidEmail" xml:space="preserve"><value>أدخل بريدًا إلكترونيًا صحيحًا.</value></data>
+  <data name="UsersErrorEmailTaken" xml:space="preserve"><value>هذا البريد مستخدم لمستخدم آخر.</value></data>
+  <data name="UsersErrorUnknownBranch" xml:space="preserve"><value>أحد الفروع المختارة لم يعد موجودًا.</value></data>
+  <data name="UsersErrorUnknownRole" xml:space="preserve"><value>أحد الأدوار المختارة لم يعد موجودًا.</value></data>
+  <data name="UsersErrorNotFound" xml:space="preserve"><value>هذا المستخدم لم يعد موجودًا.</value></data>
+  <data name="UsersErrorSelfLockout" xml:space="preserve"><value>لا يمكنك إيقاف حسابك أو إزالة صلاحيتك لهذه الصفحة.</value></data>
+  <data name="Cancel" xml:space="preserve"><value>إلغاء</value></data>
+  <data name="Save" xml:space="preserve"><value>حفظ</value></data>
 </root>

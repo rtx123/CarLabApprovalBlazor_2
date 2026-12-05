@@ -29,8 +29,11 @@
                     <nav class="dga-nav" aria-label="@L["MenuLabel"]">
                         <NavLink class="dga-nav-link" href="" Match="NavLinkMatch.All">@L["NavHome"]</NavLink>
                         <NavLink class="dga-nav-link" href="requests">@L["NavRequests"]</NavLink>
-                        <AuthorizeView Roles="@BlazorApp.Domain.Entities.RoleNames.GeneralSupervisor">
+                        <AuthorizeView Roles="@BlazorApp.Domain.Entities.RoleNames.LogsAccess">
                             <NavLink class="dga-nav-link" href="logs">@L["NavLogs"]</NavLink>
+                        </AuthorizeView>
+                        <AuthorizeView Roles="@BlazorApp.Domain.Entities.RoleNames.UsersAccess">
+                            <NavLink class="dga-nav-link" href="users">@L["NavUsers"]</NavLink>
                         </AuthorizeView>
                     </nav>
 

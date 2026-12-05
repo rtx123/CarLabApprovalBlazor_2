@@ -1,0 +1,210 @@
+@page "/users"
+@attribute [Authorize(Roles = RoleNames.UsersAccess)]
+@using System.Globalization
+@using System.Security.Claims
+@using BlazorApp.Domain.Entities
+@using BlazorApp.Infrastructure.Services
+@inject IUserAdminService UserAdmin
+@inject AuthenticationStateProvider AuthState
+@inject ISnackbar Snackbar
+@inject IStringLocalizer<SharedResource> L
+
+<PageTitle>@L["UsersTitle"]</PageTitle>
+
+<header class="dga-dash-head">
+    <div class="dga-dash-title">
+        <h1>@L["UsersTitle"]</h1>
+        <p>@L["UsersSubtitle"]</p>
+    </div>
+</header>
+
+<MudGrid Class="mb-2" Spacing="2">
+    <MudItem xs="12" md="5">
+        <MudTextField T="string" Label="@L["UsersSearch"]" @bind-Value="search" Variant="Variant.Outlined" Margin="Margin.Dense"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable="true"
+                      DebounceInterval="300" OnDebounceIntervalElapsed="_ => LoadAsync()" />
+    </MudItem>
+    <MudItem xs="12" md="7" Class="d-flex align-center justify-end">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PersonAdd"
+                   OnClick="OpenAdd">@L["UsersAdd"]</MudButton>
+    </MudItem>
+</MudGrid>
+
+<MudTable T="UserListItem" Items="users" Loading="users is null" Hover="true" Dense="true" Elevation="1">
+    <HeaderContent>
+        <MudTh>@L["UsersColName"]</MudTh>
+        <MudTh>@L["UsersColEmail"]</MudTh>
+        <MudTh>@L["UsersColBranch"]</MudTh>
+        <MudTh>@L["UsersColRoles"]</MudTh>
+        <MudTh>@L["UsersColApprovalBranches"]</MudTh>
+        <MudTh>@L["UsersColStatus"]</MudTh>
+        <MudTh></MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="@L["UsersColName"]">@context.UserName</MudTd>
+        <MudTd DataLabel="@L["UsersColEmail"]" Class="logs-ltr">@context.Email</MudTd>
+        <MudTd DataLabel="@L["UsersColBranch"]">@Name(context.BranchNameAr, context.BranchNameEn)</MudTd>
+        <MudTd DataLabel="@L["UsersColRoles"]">
+            @foreach (var r in roles.Where(r => context.RoleIds.Contains(r.Id)))
+            {
+                <MudChip T="string" Size="Size.Small" Class="dga-tag">@Name(r.NameAr, r.NameEn)</MudChip>
+            }
+        </MudTd>
+        <MudTd DataLabel="@L["UsersColApprovalBranches"]">
+            @string.Join("، ", branches.Where(b => context.AuthorizedBranchIds.Contains(b.Id)).Select(b => Name(b.NameAr, b.NameEn)))
+        </MudTd>
+        <MudTd DataLabel="@L["UsersColStatus"]">
+            <MudChip T="string" Size="Size.Small" Color="@(context.IsActive ? Color.Success : Color.Default)">
+                @(context.IsActive ? L["UsersActive"] : L["UsersInactive"])
+            </MudChip>
+        </MudTd>
+        <MudTd>
+            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" aria-label="@L["UsersEdit"]" title="@L["UsersEdit"]"
+                           OnClick="() => OpenEdit(context)" />
+        </MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText Typo="Typo.body2">@L["UsersNone"]</MudText>
+    </NoRecordsContent>
+</MudTable>
+
+<MudDialog @bind-Visible="dialogOpen" Options="dialogOptions">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(form.Id == 0 ? L["UsersAdd"] : L["UsersEdit"])</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mb-3">@error</MudAlert>
+        }
+        <MudGrid Spacing="2">
+            <MudItem xs="12" md="6">
+                <MudTextField T="string" Label="@L["UsersColName"]" @bind-Value="form.UserName" Variant="Variant.Outlined"
+                              Margin="Margin.Dense" Required="true" MaxLength="250" />
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudTextField T="string" Label="@L["UsersColEmail"]" @bind-Value="form.Email" Variant="Variant.Outlined"
+                              Margin="Margin.Dense" Required="true" MaxLength="256" InputType="InputType.Email"
+                              HelperText="@L["UsersEmailHelp"]" />
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudSelect T="int" Label="@L["UsersColBranch"]" @bind-Value="form.BranchId" Variant="Variant.Outlined"
+                           Margin="Margin.Dense" Required="true">
+                    @foreach (var b in branches)
+                    {
+                        <MudSelectItem T="int" Value="b.Id">@Name(b.NameAr, b.NameEn)</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" md="6" Class="d-flex align-center">
+                <MudSwitch T="bool" @bind-Value="form.IsActive" Color="Color.Success" Label="@L["UsersActive"]" />
+            </MudItem>
+
+            <MudItem xs="12">
+                <MudText Typo="Typo.subtitle2" Class="mt-2">@L["UsersColRoles"]</MudText>
+                <div class="users-checks">
+                    @foreach (var r in roles)
+                    {
+                        <MudCheckBox T="bool" Value="form.RoleIds.Contains(r.Id)" ValueChanged="v => Toggle(form.RoleIds, r.Id, v)"
+                                     Color="Color.Primary" Dense="true">
+                            @Name(r.NameAr, r.NameEn)
+                            @if (r.CanApprove)
+                            {
+                                <span class="users-hint"> (@L["UsersCanApprove"])</span>
+                            }
+                        </MudCheckBox>
+                    }
+                </div>
+            </MudItem>
+
+            <MudItem xs="12">
+                <MudText Typo="Typo.subtitle2" Class="mt-2">@L["UsersColApprovalBranches"]</MudText>
+                <MudText Typo="Typo.caption" Class="users-hint">@L["UsersApprovalBranchesHelp"]</MudText>
+                <div class="users-checks">
+                    @foreach (var b in branches)
+                    {
+                        <MudCheckBox T="bool" Value="form.AuthorizedBranchIds.Contains(b.Id)" ValueChanged="v => Toggle(form.AuthorizedBranchIds, b.Id, v)"
+                                     Color="Color.Primary" Dense="true">@Name(b.NameAr, b.NameEn)</MudCheckBox>
+                    }
+                </div>
+            </MudItem>
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => dialogOpen = false" Disabled="saving">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving"
+                   StartIcon="@Icons.Material.Filled.Save">@L["Save"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private IReadOnlyList<UserListItem>? users;
+    private IReadOnlyList<Role> roles = [];
+    private IReadOnlyList<Branch> branches = [];
+    private string? search;
+    private int actorUserId;
+
+    private bool dialogOpen;
+    private bool saving;
+    private string? error;
+    private UserEditModel form = new();
+    private readonly DialogOptions dialogOptions = new() { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseOnEscapeKey = true };
+
+    private static bool IsArabic => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    private static string Name(string ar, string? en) => IsArabic || string.IsNullOrWhiteSpace(en) ? ar : en;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var principal = (await AuthState.GetAuthenticationStateAsync()).User;
+        _ = int.TryParse(principal.FindFirst(ClaimTypes.NameIdentifier)?.Value, out actorUserId);
+        roles = await UserAdmin.GetRolesAsync();
+        branches = await UserAdmin.GetBranchesAsync();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync() => users = await UserAdmin.ListAsync(search);
+
+    private void OpenAdd()
+    {
+        form = new UserEditModel { BranchId = branches.FirstOrDefault()?.Id ?? 0 };
+        error = null;
+        dialogOpen = true;
+    }
+
+    private void OpenEdit(UserListItem u)
+    {
+        form = new UserEditModel
+        {
+            Id = u.Id, UserName = u.UserName, Email = u.Email, BranchId = u.BranchId, IsActive = u.IsActive,
+            RoleIds = [.. u.RoleIds], AuthorizedBranchIds = [.. u.AuthorizedBranchIds]
+        };
+        error = null;
+        dialogOpen = true;
+    }
+
+    private static void Toggle(HashSet<int> set, int id, bool on)
+    {
+        if (on) set.Add(id); else set.Remove(id);
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        try
+        {
+            var result = await UserAdmin.SaveAsync(form, actorUserId);
+            if (!result.Ok)
+            {
+                error = L["UsersError" + result.Error];
+                return;
+            }
+            dialogOpen = false;
+            Snackbar.Add(result.UserId == actorUserId ? L["UsersSavedSelf"] : L["UsersSaved"], Severity.Success);
+            await LoadAsync();
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

@@ -263,4 +263,33 @@
   <data name="LocUnsupported" xml:space="preserve"><value>Location not supported</value></data>
   <data name="AccessDeniedTitle" xml:space="preserve"><value>Access denied</value></data>
   <data name="AccessDeniedText" xml:space="preserve"><value>You don't have permission to open this page.</value></data>
+  <data name="NavUsers" xml:space="preserve"><value>Users</value></data>
+  <data name="UsersTitle" xml:space="preserve"><value>Users and permissions</value></data>
+  <data name="UsersSubtitle" xml:space="preserve"><value>Add users and grant them roles and approval branches.</value></data>
+  <data name="UsersSearch" xml:space="preserve"><value>Search by name or e-mail</value></data>
+  <data name="UsersAdd" xml:space="preserve"><value>Add user</value></data>
+  <data name="UsersEdit" xml:space="preserve"><value>Edit user</value></data>
+  <data name="UsersColName" xml:space="preserve"><value>User name</value></data>
+  <data name="UsersColEmail" xml:space="preserve"><value>E-mail</value></data>
+  <data name="UsersColBranch" xml:space="preserve"><value>Home branch</value></data>
+  <data name="UsersColRoles" xml:space="preserve"><value>Roles</value></data>
+  <data name="UsersColApprovalBranches" xml:space="preserve"><value>Approval branches</value></data>
+  <data name="UsersColStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="UsersActive" xml:space="preserve"><value>Active</value></data>
+  <data name="UsersInactive" xml:space="preserve"><value>Inactive</value></data>
+  <data name="UsersNone" xml:space="preserve"><value>No users found.</value></data>
+  <data name="UsersCanApprove" xml:space="preserve"><value>can approve</value></data>
+  <data name="UsersEmailHelp" xml:space="preserve"><value>Must match the user's Active Directory e-mail, used at sign-in.</value></data>
+  <data name="UsersApprovalBranchesHelp" xml:space="preserve"><value>Branches whose requests this user may approve (for roles that can approve).</value></data>
+  <data name="UsersSaved" xml:space="preserve"><value>User saved. Changes apply the next time the user signs in.</value></data>
+  <data name="UsersSavedSelf" xml:space="preserve"><value>Saved. Sign out and in again for your own changes to apply.</value></data>
+  <data name="UsersErrorRequired" xml:space="preserve"><value>User name, e-mail and home branch are required.</value></data>
+  <data name="UsersErrorInvalidEmail" xml:space="preserve"><value>Enter a valid e-mail address.</value></data>
+  <data name="UsersErrorEmailTaken" xml:space="preserve"><value>Another user already has this e-mail.</value></data>
+  <data name="UsersErrorUnknownBranch" xml:space="preserve"><value>A selected branch no longer exists.</value></data>
+  <data name="UsersErrorUnknownRole" xml:space="preserve"><value>A selected role no longer exists.</value></data>
+  <data name="UsersErrorNotFound" xml:space="preserve"><value>This user no longer exists.</value></data>
+  <data name="UsersErrorSelfLockout" xml:space="preserve"><value>You can't deactivate your own account or remove your own access to this page.</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
 </root>

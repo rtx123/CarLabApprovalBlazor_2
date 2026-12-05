@@ -23,4 +23,15 @@ public static class RoleNames
     public const string BranchHead = "BranchHead";
     public const string DelegatedApprover = "DelegatedApprover";
     public const string GeneralSupervisor = "GeneralSupervisor";
+    /// <summary>May open the logs page; no approval rights.</summary>
+    public const string LogsViewer = "LogsViewer";
+
+    /// <summary>Roles that may open the logs page (comma list for [Authorize(Roles = ...)] / AuthorizeView).</summary>
+    public const string LogsAccess = GeneralSupervisor + "," + LogsViewer;
+
+    /// <summary>May add users and grant roles / branches on the users page; no approval rights.</summary>
+    public const string UserAdmin = "UserAdmin";
+
+    /// <summary>Roles that may open the users page.</summary>
+    public const string UsersAccess = GeneralSupervisor + "," + UserAdmin;
 }

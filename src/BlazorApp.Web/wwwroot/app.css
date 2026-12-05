@@ -42,6 +42,17 @@ a {
 .dga-user { font-size: .875rem; line-height: 1.429; color: var(--mud-palette-text-secondary); margin-inline: 8px; }
 .dga-menu-toggle { display: none !important; }
 
+.dga-nav-link { white-space: nowrap; }
+
+/* Narrow desktop: make room for up to four menu links (the footer still shows who is signed in) */
+@media (max-width: 1279.98px) {
+    .dga-user { display: none; }
+    .dga-nav-link { padding-inline: 12px; }
+}
+@media (max-width: 1099.98px) {
+    .dga-brand-name { display: none; }
+}
+
 /* Tablet / mobile header variants: menu items collapse into the drawer */
 @media (max-width: 959.98px) {
     .dga-nav { display: none; }
@@ -552,3 +563,7 @@ h1:focus {
     .logs-map { height: 420px; }
     .logs-map-users { max-height: 260px; }
 }
+
+/* ---- Users page ---- */
+.users-checks { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+.users-hint { color: var(--mud-palette-text-secondary); font-size: .8rem; }

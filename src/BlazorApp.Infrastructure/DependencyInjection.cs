@@ -18,6 +18,7 @@ public static class DependencyInjection
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IAlertService, AlertService>();
         services.AddScoped<ILogQueryService, LogQueryService>();
+        services.AddScoped<IUserAdminService, UserAdminService>();
         services.Configure<DashboardOptions>(config.GetSection(DashboardOptions.Section));
         services.AddScoped<BlazorApp.Infrastructure.Pdf.ICertificatePdfService, BlazorApp.Infrastructure.Pdf.CertificatePdfService>();
 

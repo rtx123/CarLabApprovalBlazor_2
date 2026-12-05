@@ -46,7 +46,9 @@ public class RoleConfig : IEntityTypeConfiguration<Role>
             new Role { Id = 1, Name = RoleNames.Viewer,            NameAr = "مطّلع",           NameEn = "Viewer",             CanApprove = false },
             new Role { Id = 2, Name = RoleNames.BranchHead,        NameAr = "رئيس الفرع",      NameEn = "Branch Head",        CanApprove = true },
             new Role { Id = 3, Name = RoleNames.DelegatedApprover, NameAr = "معتمد بالتفويض",  NameEn = "Delegated Approver", CanApprove = true },
-            new Role { Id = 4, Name = RoleNames.GeneralSupervisor, NameAr = "المشرف العام",    NameEn = "General Supervisor", CanApprove = true });
+            new Role { Id = 4, Name = RoleNames.GeneralSupervisor, NameAr = "المشرف العام",    NameEn = "General Supervisor", CanApprove = true },
+            new Role { Id = 5, Name = RoleNames.LogsViewer,        NameAr = "عارض السجلات",    NameEn = "Logs Viewer",        CanApprove = false },
+            new Role { Id = 6, Name = RoleNames.UserAdmin,         NameAr = "مدير المستخدمين والصلاحيات", NameEn = "User Administrator", CanApprove = false });
     }
 }
 
