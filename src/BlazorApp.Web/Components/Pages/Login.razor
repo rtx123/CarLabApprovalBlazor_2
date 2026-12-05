@@ -3,10 +3,13 @@
 @attribute [ExcludeFromInteractiveRouting]
 @using System.Globalization
 @using System.Security.Claims
+@using BlazorApp.Domain.Enums
 @using BlazorApp.Infrastructure.Auth
+@using BlazorApp.Web.Logging
 @using Microsoft.AspNetCore.Authentication
 @using Microsoft.AspNetCore.Authentication.Cookies
 @inject ISignInService SignIn
+@inject IActivityLogger Activity
 @inject NavigationManager Nav
 @inject IConfiguration Config
 @inject IStringLocalizer<SharedResource> L
@@ -90,6 +93,8 @@
                 var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
                 await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
                     new ClaimsPrincipal(identity), new AuthenticationProperties { IsPersistent = false });
+                Activity.Log(HttpContext, ActivityType.SignIn, userName: u.UserName, userId: u.Id, email: u.Email);
+                HttpContext.Response.Cookies.Delete(ActivityLogger.LocationCookie);   // new session: location is asked again
                 Nav.NavigateTo(SafeReturnUrl(), forceLoad: true);
                 return;
 
@@ -103,6 +108,8 @@
                 error = L["LoginInvalid"];
                 break;
         }
+        // The typed user name is kept so repeated failures can be traced; the password never is.
+        Activity.Log(HttpContext, ActivityType.SignInFailed, details: result.Status.ToString(), userName: Input.UserName.Trim());
         Input.Password = null;
     }
 

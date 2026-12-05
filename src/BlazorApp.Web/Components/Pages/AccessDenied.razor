@@ -1,0 +1,10 @@
+@page "/access-denied"
+@attribute [Authorize]
+@inject IStringLocalizer<SharedResource> L
+@* Shown to signed-in users who open a page their role doesn't allow (e.g. the logs page). *@
+
+<PageTitle>@L["AccessDeniedTitle"]</PageTitle>
+<MudAlert Severity="Severity.Error" Class="mt-4" Icon="@Icons.Material.Filled.Block">
+    <strong>@L["AccessDeniedTitle"]</strong> — @L["AccessDeniedText"]
+</MudAlert>
+<MudButton Href="" Variant="Variant.Text" Color="Color.Primary" Class="mt-2" StartIcon="@Icons.Material.Filled.Home">@L["NavHome"]</MudButton>

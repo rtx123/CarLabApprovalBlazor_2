@@ -2,7 +2,9 @@ using BlazorApp.Infrastructure;
 using System.Security.Claims;
 using BlazorApp.Infrastructure.Pdf;
 using BlazorApp.Infrastructure.Services;
+using BlazorApp.Domain.Enums;
 using BlazorApp.Web.Components;
+using BlazorApp.Web.Logging;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Localization;
@@ -16,6 +18,19 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 builder.Services.AddInfrastructure(builder.Configuration);
+
+// Database logging: ILogger entries -> AppLogs, user activity (sign-in/out, pages, browser, location) -> ActivityLogs.
+// Rows are queued in memory and written in batches by a background service.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<DbLogQueue>();
+builder.Services.AddHostedService<DbLogWriter>();
+// Daily clean-up of old log rows (LogRetention:AppLogsDays / ActivityLogsDays, 0 = keep forever).
+builder.Services.Configure<LogRetentionOptions>(builder.Configuration.GetSection(LogRetentionOptions.Section));
+builder.Services.AddHostedService<DbLogRetention>();
+builder.Services.AddSingleton<IActivityLogger, ActivityLogger>();
+builder.Logging.Services.AddSingleton<ILoggerProvider, DatabaseLoggerProvider>();
+// Tags log entries written inside interactive circuits with the signed-in user.
+builder.Services.AddScoped<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler, UserLogCircuitHandler>();
 builder.Services.AddMudServices(config =>
 {
     // DGA Notification Toast: bottom-end (keeps the header actions clear), outlined card with a coloured accent edge (styled in app.css).
@@ -30,7 +45,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     .AddCookie(o =>
     {
         o.LoginPath = "/login";
-        o.AccessDeniedPath = "/login";
+        o.AccessDeniedPath = "/access-denied";   // signed in, but without the role a page needs
         o.Cookie.Name = "CarLabApprovals.Auth";
         o.Cookie.HttpOnly = true;
         o.Cookie.SameSite = SameSiteMode.Lax;
@@ -91,6 +106,7 @@ app.UseHttpsRedirection();
 app.UseRequestLocalization();
 
 app.UseAuthentication();
+app.UseActivityTracking();   // after authentication (knows the user), before authorization (sees sign-in redirects)
 app.UseAuthorization();
 app.UseAntiforgery();
 
@@ -134,11 +150,15 @@ app.MapGet("/culture/set", (HttpContext ctx, string culture, string? returnUrl) 
 
 // Sign-out must be a real HTTP request so the cookie can be cleared.
 // Binding [FromForm] makes the antiforgery token mandatory.
-app.MapPost("/auth/logout", async (HttpContext ctx, [FromForm] string? returnUrl) =>
+app.MapPost("/auth/logout", async (HttpContext ctx, [FromForm] string? returnUrl, IActivityLogger activity) =>
 {
+    activity.Log(ctx, ActivityType.SignOut);
+    ctx.Response.Cookies.Delete(ActivityLogger.LocationCookie);
     await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
     return Results.Redirect("/login");
 }).RequireAuthorization();
+
+app.MapActivityEndpoints();
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

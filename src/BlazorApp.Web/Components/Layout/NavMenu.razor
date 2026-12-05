@@ -3,4 +3,7 @@
 <MudNavMenu>
     <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">@L["NavHome"]</MudNavLink>
     <MudNavLink Href="requests" Icon="@Icons.Material.Filled.FactCheck">@L["NavRequests"]</MudNavLink>
+    <AuthorizeView Roles="@BlazorApp.Domain.Entities.RoleNames.GeneralSupervisor">
+        <MudNavLink Href="logs" Icon="@Icons.Material.Filled.ManageSearch">@L["NavLogs"]</MudNavLink>
+    </AuthorizeView>
 </MudNavMenu>

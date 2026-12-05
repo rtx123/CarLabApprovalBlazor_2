@@ -212,4 +212,55 @@
   <!-- Not found -->
   <data name="NotFoundTitle" xml:space="preserve"><value>Not found</value></data>
   <data name="NotFoundText" xml:space="preserve"><value>Sorry, the content you are looking for does not exist.</value></data>
+  <!-- Logs page -->
+  <data name="NavLogs" xml:space="preserve"><value>Logs</value></data>
+  <data name="LogsTitle" xml:space="preserve"><value>Logs and monitoring</value></data>
+  <data name="LogsSubtitle" xml:space="preserve"><value>System logs, user activity and where users signed in from.</value></data>
+  <data name="LogsFrom" xml:space="preserve"><value>From</value></data>
+  <data name="LogsTo" xml:space="preserve"><value>To</value></data>
+  <data name="LogsUser" xml:space="preserve"><value>User</value></data>
+  <data name="LogsSearch" xml:space="preserve"><value>Search (message, page, IP, browser)</value></data>
+  <data name="LogsApply" xml:space="preserve"><value>Apply</value></data>
+  <data name="LogsTabMap" xml:space="preserve"><value>Users map</value></data>
+  <data name="LogsTabActivity" xml:space="preserve"><value>User activity</value></data>
+  <data name="LogsTabApp" xml:space="preserve"><value>System logs</value></data>
+  <data name="LogsType" xml:space="preserve"><value>Activity type</value></data>
+  <data name="LogsLevel" xml:space="preserve"><value>Level</value></data>
+  <data name="LogsColTime" xml:space="preserve"><value>Time</value></data>
+  <data name="LogsColType" xml:space="preserve"><value>Type</value></data>
+  <data name="LogsColUser" xml:space="preserve"><value>User</value></data>
+  <data name="LogsColPage" xml:space="preserve"><value>Page</value></data>
+  <data name="LogsColBrowser" xml:space="preserve"><value>Browser</value></data>
+  <data name="LogsColIp" xml:space="preserve"><value>IP address</value></data>
+  <data name="LogsColLocation" xml:space="preserve"><value>Location</value></data>
+  <data name="LogsColDetails" xml:space="preserve"><value>Details</value></data>
+  <data name="LogsColLevel" xml:space="preserve"><value>Level</value></data>
+  <data name="LogsColSource" xml:space="preserve"><value>Source</value></data>
+  <data name="LogsColMessage" xml:space="preserve"><value>Message</value></data>
+  <data name="LogsException" xml:space="preserve"><value>Error details</value></data>
+  <data name="LogsShowOnMap" xml:space="preserve"><value>Open map</value></data>
+  <data name="LogsNoRows" xml:space="preserve"><value>No log entries match the filter.</value></data>
+  <data name="LogsLegendOk" xml:space="preserve"><value>No errors</value></data>
+  <data name="LogsLegendError" xml:space="preserve"><value>Had errors</value></data>
+  <data name="LogsMapSummary" xml:space="preserve"><value>{0} user(s) on the map · {1} with errors</value></data>
+  <data name="LogsNoLocationErrors" xml:space="preserve"><value>{0} user(s) had errors in this period but shared no location, so they are not on the map.</value></data>
+  <data name="LogsNoPoints" xml:space="preserve"><value>No user shared a location in this period.</value></data>
+  <data name="LogsMapUnavailable" xml:space="preserve"><value>The map could not be loaded (it needs internet access to OpenStreetMap). The users list still works.</value></data>
+  <data name="LogsErrors" xml:space="preserve"><value>Errors</value></data>
+  <data name="LogsLastError" xml:space="preserve"><value>Last error</value></data>
+  <data name="LogsLastSeen" xml:space="preserve"><value>Located at</value></data>
+  <data name="LogsAccuracy" xml:space="preserve"><value>Accuracy</value></data>
+  <data name="LogsMeters" xml:space="preserve"><value>m</value></data>
+  <data name="ActivityPageVisit" xml:space="preserve"><value>Page visit</value></data>
+  <data name="ActivitySignIn" xml:space="preserve"><value>Sign-in</value></data>
+  <data name="ActivitySignInFailed" xml:space="preserve"><value>Failed sign-in</value></data>
+  <data name="ActivitySignOut" xml:space="preserve"><value>Sign-out</value></data>
+  <data name="ActivityLocation" xml:space="preserve"><value>Location</value></data>
+  <data name="LocGranted" xml:space="preserve"><value>Shared</value></data>
+  <data name="LocDenied" xml:space="preserve"><value>Location refused</value></data>
+  <data name="LocUnavailable" xml:space="preserve"><value>Location unavailable</value></data>
+  <data name="LocTimeout" xml:space="preserve"><value>Location timed out</value></data>
+  <data name="LocUnsupported" xml:space="preserve"><value>Location not supported</value></data>
+  <data name="AccessDeniedTitle" xml:space="preserve"><value>Access denied</value></data>
+  <data name="AccessDeniedText" xml:space="preserve"><value>You don't have permission to open this page.</value></data>
 </root>

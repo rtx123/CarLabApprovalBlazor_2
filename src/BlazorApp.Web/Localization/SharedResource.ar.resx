@@ -212,4 +212,55 @@
   <!-- Not found -->
   <data name="NotFoundTitle" xml:space="preserve"><value>غير موجود</value></data>
   <data name="NotFoundText" xml:space="preserve"><value>عذرًا، المحتوى الذي تبحث عنه غير موجود.</value></data>
+  <!-- Logs page -->
+  <data name="NavLogs" xml:space="preserve"><value>السجلات</value></data>
+  <data name="LogsTitle" xml:space="preserve"><value>السجلات والمتابعة</value></data>
+  <data name="LogsSubtitle" xml:space="preserve"><value>سجلات النظام ونشاط المستخدمين ومواقع دخولهم.</value></data>
+  <data name="LogsFrom" xml:space="preserve"><value>من</value></data>
+  <data name="LogsTo" xml:space="preserve"><value>إلى</value></data>
+  <data name="LogsUser" xml:space="preserve"><value>المستخدم</value></data>
+  <data name="LogsSearch" xml:space="preserve"><value>بحث (الرسالة، الصفحة، IP، المتصفح)</value></data>
+  <data name="LogsApply" xml:space="preserve"><value>تطبيق</value></data>
+  <data name="LogsTabMap" xml:space="preserve"><value>خريطة المستخدمين</value></data>
+  <data name="LogsTabActivity" xml:space="preserve"><value>نشاط المستخدمين</value></data>
+  <data name="LogsTabApp" xml:space="preserve"><value>سجلات النظام</value></data>
+  <data name="LogsType" xml:space="preserve"><value>نوع النشاط</value></data>
+  <data name="LogsLevel" xml:space="preserve"><value>المستوى</value></data>
+  <data name="LogsColTime" xml:space="preserve"><value>الوقت</value></data>
+  <data name="LogsColType" xml:space="preserve"><value>النوع</value></data>
+  <data name="LogsColUser" xml:space="preserve"><value>المستخدم</value></data>
+  <data name="LogsColPage" xml:space="preserve"><value>الصفحة</value></data>
+  <data name="LogsColBrowser" xml:space="preserve"><value>المتصفح</value></data>
+  <data name="LogsColIp" xml:space="preserve"><value>عنوان IP</value></data>
+  <data name="LogsColLocation" xml:space="preserve"><value>الموقع</value></data>
+  <data name="LogsColDetails" xml:space="preserve"><value>التفاصيل</value></data>
+  <data name="LogsColLevel" xml:space="preserve"><value>المستوى</value></data>
+  <data name="LogsColSource" xml:space="preserve"><value>المصدر</value></data>
+  <data name="LogsColMessage" xml:space="preserve"><value>الرسالة</value></data>
+  <data name="LogsException" xml:space="preserve"><value>تفاصيل الخطأ</value></data>
+  <data name="LogsShowOnMap" xml:space="preserve"><value>فتح الخريطة</value></data>
+  <data name="LogsNoRows" xml:space="preserve"><value>لا توجد سجلات مطابقة للفلتر.</value></data>
+  <data name="LogsLegendOk" xml:space="preserve"><value>بدون أخطاء</value></data>
+  <data name="LogsLegendError" xml:space="preserve"><value>حدثت له أخطاء</value></data>
+  <data name="LogsMapSummary" xml:space="preserve"><value>{0} مستخدم على الخريطة · {1} منهم لديهم أخطاء</value></data>
+  <data name="LogsNoLocationErrors" xml:space="preserve"><value>{0} مستخدم حدثت لهم أخطاء في هذه الفترة لكن لم يشاركوا موقعهم، فلا يظهرون على الخريطة.</value></data>
+  <data name="LogsNoPoints" xml:space="preserve"><value>لم يشارك أي مستخدم موقعه في هذه الفترة.</value></data>
+  <data name="LogsMapUnavailable" xml:space="preserve"><value>تعذر تحميل الخريطة (تحتاج اتصالاً بالإنترنت للوصول إلى OpenStreetMap). قائمة المستخدمين ما زالت تعمل.</value></data>
+  <data name="LogsErrors" xml:space="preserve"><value>الأخطاء</value></data>
+  <data name="LogsLastError" xml:space="preserve"><value>آخر خطأ</value></data>
+  <data name="LogsLastSeen" xml:space="preserve"><value>وقت تحديد الموقع</value></data>
+  <data name="LogsAccuracy" xml:space="preserve"><value>الدقة</value></data>
+  <data name="LogsMeters" xml:space="preserve"><value>م</value></data>
+  <data name="ActivityPageVisit" xml:space="preserve"><value>زيارة صفحة</value></data>
+  <data name="ActivitySignIn" xml:space="preserve"><value>تسجيل دخول</value></data>
+  <data name="ActivitySignInFailed" xml:space="preserve"><value>محاولة دخول فاشلة</value></data>
+  <data name="ActivitySignOut" xml:space="preserve"><value>تسجيل خروج</value></data>
+  <data name="ActivityLocation" xml:space="preserve"><value>تحديد الموقع</value></data>
+  <data name="LocGranted" xml:space="preserve"><value>تمت المشاركة</value></data>
+  <data name="LocDenied" xml:space="preserve"><value>رفض مشاركة الموقع</value></data>
+  <data name="LocUnavailable" xml:space="preserve"><value>الموقع غير متاح</value></data>
+  <data name="LocTimeout" xml:space="preserve"><value>انتهت مهلة تحديد الموقع</value></data>
+  <data name="LocUnsupported" xml:space="preserve"><value>المتصفح لا يدعم الموقع</value></data>
+  <data name="AccessDeniedTitle" xml:space="preserve"><value>غير مصرح لك</value></data>
+  <data name="AccessDeniedText" xml:space="preserve"><value>ليس لديك صلاحية لفتح هذه الصفحة.</value></data>
 </root>

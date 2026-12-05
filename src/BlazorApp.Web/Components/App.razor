@@ -22,11 +22,12 @@
     <HeadOutlet @rendermode="PageRenderMode" />
 </head>
 
-<body>
+<body data-signed-in="@(HttpContext.User.Identity?.IsAuthenticated == true ? "1" : "0")">
     <Routes @rendermode="PageRenderMode" />
     <ReconnectModal />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
     <script src="@Assets["_content/MudBlazor/MudBlazor.min.js"]"></script>
+    <script src="@Assets["js/activity.js"]"></script>
 </body>
 
 </html>

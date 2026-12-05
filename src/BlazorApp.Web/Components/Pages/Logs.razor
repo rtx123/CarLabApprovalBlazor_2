@@ -1,0 +1,389 @@
+@page "/logs"
+@attribute [Authorize(Roles = RoleNames.GeneralSupervisor)]
+@implements IAsyncDisposable
+@using System.Globalization
+@using BlazorApp.Domain.Entities
+@using BlazorApp.Domain.Enums
+@using BlazorApp.Infrastructure.Services
+@using BlazorApp.Web.Components.Shared
+@inject ILogQueryService LogQuery
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+
+<PageTitle>@L["LogsTitle"]</PageTitle>
+
+<header class="dga-dash-head">
+    <div class="dga-dash-title">
+        <h1>@L["LogsTitle"]</h1>
+        <p>@L["LogsSubtitle"]</p>
+    </div>
+</header>
+
+@* ---- Filter shared by the three tabs ---- *@
+<MudGrid Class="mb-2" Spacing="2">
+    <MudItem xs="6" md="2">
+        <MudDatePicker Label="@L["LogsFrom"]" @bind-Date="fromDate" Variant="Variant.Outlined" Margin="Margin.Dense"
+                       DateFormat="yyyy-MM-dd" MaxDate="toDate" Adornment="Adornment.None" Editable="false" />
+    </MudItem>
+    <MudItem xs="6" md="2">
+        <MudDatePicker Label="@L["LogsTo"]" @bind-Date="toDate" Variant="Variant.Outlined" Margin="Margin.Dense"
+                       DateFormat="yyyy-MM-dd" MinDate="fromDate" Adornment="Adornment.None" Editable="false" />
+    </MudItem>
+    <MudItem xs="12" md="3">
+        <MudTextField T="string" Label="@L["LogsUser"]" @bind-Value="user" Variant="Variant.Outlined" Margin="Margin.Dense"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Person" Clearable="true"
+                      OnKeyUp="OnFilterKey" />
+    </MudItem>
+    <MudItem xs="12" md="3">
+        <MudTextField T="string" Label="@L["LogsSearch"]" @bind-Value="search" Variant="Variant.Outlined" Margin="Margin.Dense"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable="true"
+                      OnKeyUp="OnFilterKey" />
+    </MudItem>
+    <MudItem xs="12" md="2" Class="d-flex align-center">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" StartIcon="@Icons.Material.Filled.FilterAlt"
+                   OnClick="ApplyAsync">@L["LogsApply"]</MudButton>
+    </MudItem>
+</MudGrid>
+
+<MudTabs @bind-ActivePanelIndex="tab" Elevation="0" Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pt-4"
+         Class="logs-tabs">
+    @* ================= Users map ================= *@
+    <MudTabPanel Text="@L["LogsTabMap"]" Icon="@Icons.Material.Filled.Map">
+        <div class="logs-map-bar">
+            <span class="logs-legend"><span class="logs-dot logs-dot--ok"></span>@L["LogsLegendOk"]</span>
+            <span class="logs-legend"><span class="logs-dot logs-dot--err"></span>@L["LogsLegendError"]</span>
+            @if (mapData is not null)
+            {
+                <span class="logs-map-summary">
+                    @string.Format(L["LogsMapSummary"].Value, mapData.Points.Count, mapData.Points.Count(p => p.ErrorCount > 0))
+                </span>
+            }
+        </div>
+        @if (mapError)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">@L["LogsMapUnavailable"]</MudAlert>
+        }
+        @if (mapData is { UsersWithErrorsWithoutLocation: > 0 } md)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">@string.Format(L["LogsNoLocationErrors"].Value, md.UsersWithErrorsWithoutLocation)</MudAlert>
+        }
+        <div class="logs-map-layout">
+            <div class="logs-map" dir="ltr" @ref="mapEl"></div>
+            <aside class="logs-map-users">
+                @if (mapData is null)
+                {
+                    <MudText Typo="Typo.body2">@L["Loading"]</MudText>
+                }
+                else if (mapData.Points.Count == 0)
+                {
+                    <MudText Typo="Typo.body2">@L["LogsNoPoints"]</MudText>
+                }
+                else
+                {
+                    @foreach (var p in mapData.Points)
+                    {
+                        <button type="button" class="logs-user @(p.ErrorCount > 0 ? "logs-user--err" : "")" @onclick="() => FocusUser(p.UserId)">
+                            <span class="logs-dot @(p.ErrorCount > 0 ? "logs-dot--err" : "logs-dot--ok")"></span>
+                            <span class="logs-user-text">
+                                <strong>@(p.UserName ?? $"#{p.UserId}")</strong>
+                                <small>@Local(p.LocatedUtc)@(p.ErrorCount > 0 ? $" · {L["LogsErrors"]}: {p.ErrorCount}" : "")</small>
+                            </span>
+                        </button>
+                    }
+                }
+            </aside>
+        </div>
+    </MudTabPanel>
+
+    @* ================= User activity ================= *@
+    <MudTabPanel Text="@L["LogsTabActivity"]" Icon="@Icons.Material.Filled.History">
+        <MudGrid Class="mb-2" Spacing="2">
+            <MudItem xs="12" md="3">
+                <MudSelect T="ActivityType?" Label="@L["LogsType"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                           Value="activityType" ValueChanged="OnActivityTypeChanged" Clearable="true">
+                    @foreach (var t in Enum.GetValues<ActivityType>())
+                    {
+                        <MudSelectItem T="ActivityType?" Value="@t">@L["Activity" + t]</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+        </MudGrid>
+        <MudTable T="ActivityLog" @ref="activityTable" ServerData="LoadActivity" Hover="true" Dense="true" Elevation="1">
+            <HeaderContent>
+                <MudTh>@L["LogsColTime"]</MudTh>
+                <MudTh>@L["LogsColType"]</MudTh>
+                <MudTh>@L["LogsColUser"]</MudTh>
+                <MudTh>@L["LogsColPage"]</MudTh>
+                <MudTh>@L["LogsColBrowser"]</MudTh>
+                <MudTh>@L["LogsColIp"]</MudTh>
+                <MudTh>@L["LogsColLocation"]</MudTh>
+                <MudTh>@L["LogsColDetails"]</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="@L["LogsColTime"]" Class="logs-nowrap">@Local(context.TimestampUtc)</MudTd>
+                <MudTd DataLabel="@L["LogsColType"]">
+                    <MudChip T="string" Size="Size.Small" Class="@("dga-tag " + TypeClass(context.Type))">@L["Activity" + context.Type]</MudChip>
+                </MudTd>
+                <MudTd DataLabel="@L["LogsColUser"]">
+                    @context.UserName
+                    @if (!string.IsNullOrEmpty(context.Email) && context.Email != context.UserName)
+                    {
+                        <div class="logs-muted">@context.Email</div>
+                    }
+                </MudTd>
+                <MudTd DataLabel="@L["LogsColPage"]" Class="logs-ltr">
+                    @context.Path
+                    @if (context.StatusCode is int sc && sc != 200)
+                    {
+                        <span class="logs-muted"> (@sc)</span>
+                    }
+                </MudTd>
+                <MudTd DataLabel="@L["LogsColBrowser"]">
+                    @string.Join(" ", new[] { context.Browser, context.BrowserVersion?.Split('.')[0] }.Where(s => !string.IsNullOrEmpty(s)))
+                    <div class="logs-muted">@string.Join(" · ", new[] { context.OperatingSystem, context.DeviceType, context.Language }.Where(s => !string.IsNullOrEmpty(s)))</div>
+                </MudTd>
+                <MudTd DataLabel="@L["LogsColIp"]" Class="logs-ltr">@context.IpAddress</MudTd>
+                <MudTd DataLabel="@L["LogsColLocation"]">
+                    @if (context.MapUrl is not null)
+                    {
+                        <a href="@context.MapUrl" target="_blank" rel="noopener noreferrer" class="logs-maplink">
+                            <MudIcon Icon="@Icons.Material.Filled.Place" Size="Size.Small" />@L["LogsShowOnMap"]
+                        </a>
+                    }
+                    else if (context.LocationStatus is not null)
+                    {
+                        <span class="logs-muted">@L["Loc" + context.LocationStatus]</span>
+                    }
+                </MudTd>
+                <MudTd DataLabel="@L["LogsColDetails"]">
+                    @context.Details
+                    @if (context.ScreenSize is not null || context.TimeZone is not null)
+                    {
+                        <div class="logs-muted">@string.Join(" · ", new[] { context.ScreenSize, context.TimeZone }.Where(s => !string.IsNullOrEmpty(s)))</div>
+                    }
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent><MudText>@L["LogsNoRows"]</MudText></NoRecordsContent>
+            <LoadingContent><MudText>@L["Loading"]</MudText></LoadingContent>
+            <PagerContent>
+                @if (activityTable is not null) { <DgaPager T="ActivityLog" Table="activityTable" /> }
+            </PagerContent>
+        </MudTable>
+    </MudTabPanel>
+
+    @* ================= System logs ================= *@
+    <MudTabPanel Text="@L["LogsTabApp"]" Icon="@Icons.Material.Filled.BugReport">
+        <MudGrid Class="mb-2" Spacing="2">
+            <MudItem xs="12" md="3">
+                <MudSelect T="string" Label="@L["LogsLevel"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                           Value="level" ValueChanged="OnLevelChanged" Clearable="true">
+                    @foreach (var lv in Levels)
+                    {
+                        <MudSelectItem T="string" Value="@lv">@lv</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+        </MudGrid>
+        <MudTable T="AppLog" @ref="appTable" ServerData="LoadAppLogs" Hover="true" Dense="true" Elevation="1"
+                  OnRowClick="@(e => { if (e.Item is not null) ToggleDetails(e.Item); })" RowClass="logs-clickable">
+            <HeaderContent>
+                <MudTh>@L["LogsColTime"]</MudTh>
+                <MudTh>@L["LogsColLevel"]</MudTh>
+                <MudTh>@L["LogsColMessage"]</MudTh>
+                <MudTh>@L["LogsColUser"]</MudTh>
+                <MudTh>@L["LogsColPage"]</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="@L["LogsColTime"]" Class="logs-nowrap">@Local(context.TimestampUtc)</MudTd>
+                <MudTd DataLabel="@L["LogsColLevel"]">
+                    <MudChip T="string" Size="Size.Small" Class="@("dga-tag " + LevelClass(context.Level))">@context.Level</MudChip>
+                </MudTd>
+                <MudTd DataLabel="@L["LogsColMessage"]" Class="logs-ltr">
+                    <div class="logs-message">@context.Message</div>
+                    <div class="logs-muted">@ShortCategory(context.Category)</div>
+                </MudTd>
+                <MudTd DataLabel="@L["LogsColUser"]">@context.UserName</MudTd>
+                <MudTd DataLabel="@L["LogsColPage"]" Class="logs-ltr">
+                    @if (context.RequestPath is not null) { <span>@context.RequestMethod @context.RequestPath</span> }
+                    <div class="logs-muted">@context.IpAddress</div>
+                </MudTd>
+            </RowTemplate>
+            <ChildRowContent>
+                @if (expandedLog == context.Id)
+                {
+                    <MudTr>
+                        <td colspan="5" class="logs-details">
+                            <div><strong>@L["LogsColSource"]:</strong> <span dir="ltr">@context.Category</span> (@context.EventId@(context.EventName is null ? "" : " " + context.EventName))</div>
+                            <div><strong>@L["LogsColMessage"]:</strong></div>
+                            <pre dir="ltr">@context.Message</pre>
+                            @if (context.Exception is not null)
+                            {
+                                <div><strong>@L["LogsException"]:</strong></div>
+                                <pre dir="ltr" class="logs-exception">@context.Exception</pre>
+                            }
+                            <div class="logs-muted" dir="ltr">@context.MachineName · @context.TraceId</div>
+                        </td>
+                    </MudTr>
+                }
+            </ChildRowContent>
+            <NoRecordsContent><MudText>@L["LogsNoRows"]</MudText></NoRecordsContent>
+            <LoadingContent><MudText>@L["Loading"]</MudText></LoadingContent>
+            <PagerContent>
+                @if (appTable is not null) { <DgaPager T="AppLog" Table="appTable" /> }
+            </PagerContent>
+        </MudTable>
+    </MudTabPanel>
+</MudTabs>
+
+@code {
+    private static readonly string[] Levels = ["Critical", "Error", "Warning", "Information", "Debug", "Trace"];
+
+    private DateTime? fromDate = DateTime.Today.AddDays(-6);
+    private DateTime? toDate = DateTime.Today;
+    private string? user, search, level;
+    private ActivityType? activityType;
+    private int tab;
+    private long? expandedLog;
+
+    private MudTable<ActivityLog>? activityTable;
+    private MudTable<AppLog>? appTable;
+
+    private ElementReference mapEl;
+    private IJSObjectReference? mapModule;
+    private UserLocationMap? mapData;
+    private bool mapDirty = true, mapError;
+    private int lastTab = -1;
+
+    /// <summary>Picked dates are local calendar days; the "to" day is included.</summary>
+    private LogFilter Filter => new(
+        (fromDate ?? DateTime.Today.AddDays(-6)).Date.ToUniversalTime(),
+        (toDate ?? DateTime.Today).Date.AddDays(1).ToUniversalTime(),
+        user, search);
+
+    private static string Local(DateTime utc) =>
+        DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The map lives in a tab: draw it when that tab is showing and the data changed (Leaflet needs a visible box).
+        if (tab == 0 && (mapDirty || lastTab != 0))
+        {
+            lastTab = tab;
+            await DrawMapAsync();
+        }
+        lastTab = tab;
+    }
+
+    private async Task DrawMapAsync()
+    {
+        try
+        {
+            if (mapDirty)
+            {
+                mapData = await LogQuery.GetUserLocationsAsync(Filter);
+                mapDirty = false;
+                StateHasChanged();
+            }
+            mapModule ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/logs-map.js");
+            await mapModule.InvokeVoidAsync("render", mapEl, mapData!.Points.Select(p => new
+            {
+                userId = p.UserId, userName = p.UserName, email = p.Email,
+                lat = p.Latitude, lon = p.Longitude, accuracy = p.AccuracyMeters,
+                locatedLocal = Local(p.LocatedUtc), browser = p.Browser, os = p.OperatingSystem, ip = p.IpAddress,
+                errorCount = p.ErrorCount, lastError = p.LastErrorMessage,
+                lastErrorLocal = p.LastErrorUtc is DateTime le ? Local(le) : null
+            }), new
+            {
+                lastSeen = L["LogsLastSeen"].Value, accuracy = L["LogsAccuracy"].Value, meters = L["LogsMeters"].Value,
+                errors = L["LogsErrors"].Value, lastError = L["LogsLastError"].Value, openMap = L["LogsShowOnMap"].Value
+            });
+            if (mapError) { mapError = false; StateHasChanged(); }
+        }
+        catch (JSException)
+        {
+            // Map library or tiles unreachable (e.g. no internet on the server network): keep the list usable.
+            mapError = true;
+            StateHasChanged();
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    private async Task FocusUser(int userId)
+    {
+        if (mapModule is not null) await mapModule.InvokeVoidAsync("focusUser", mapEl, userId);
+    }
+
+    private async Task<TableData<ActivityLog>> LoadActivity(TableState ts, CancellationToken ct)
+    {
+        var r = await LogQuery.SearchActivityAsync(Filter, activityType, ts.Page + 1, ts.PageSize, ct);
+        return new TableData<ActivityLog> { Items = r.Items, TotalItems = r.Total };
+    }
+
+    private async Task<TableData<AppLog>> LoadAppLogs(TableState ts, CancellationToken ct)
+    {
+        var r = await LogQuery.SearchAppLogsAsync(Filter, level, ts.Page + 1, ts.PageSize, ct);
+        return new TableData<AppLog> { Items = r.Items, TotalItems = r.Total };
+    }
+
+    private async Task ApplyAsync()
+    {
+        mapDirty = true;
+        expandedLog = null;
+        if (activityTable is not null) await activityTable.ReloadServerData();
+        if (appTable is not null) await appTable.ReloadServerData();
+        StateHasChanged();   // the map redraws in OnAfterRenderAsync when its tab is showing
+    }
+
+    private async Task OnFilterKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await ApplyAsync();
+    }
+
+    private async Task OnActivityTypeChanged(ActivityType? t)
+    {
+        activityType = t;
+        if (activityTable is not null) await activityTable.ReloadServerData();
+    }
+
+    private async Task OnLevelChanged(string? lv)
+    {
+        level = lv;
+        expandedLog = null;
+        if (appTable is not null) await appTable.ReloadServerData();
+    }
+
+    private void ToggleDetails(AppLog log) => expandedLog = expandedLog == log.Id ? null : log.Id;
+
+    private static string ShortCategory(string category)
+    {
+        var i = category.LastIndexOf('.');
+        return i < 0 ? category : category[(i + 1)..];
+    }
+
+    private static string TypeClass(ActivityType t) => t switch
+    {
+        ActivityType.SignInFailed => "dga-tag--error",
+        ActivityType.SignIn => "dga-tag--success",
+        ActivityType.Location => "dga-tag--info",
+        _ => "dga-tag--neutral"
+    };
+
+    private static string LevelClass(string level) => level switch
+    {
+        "Critical" or "Error" => "dga-tag--error",
+        "Warning" => "dga-tag--warning",
+        "Information" => "dga-tag--info",
+        _ => "dga-tag--neutral"
+    };
+
+    public async ValueTask DisposeAsync()
+    {
+        if (mapModule is null) return;
+        try
+        {
+            await mapModule.InvokeVoidAsync("dispose", mapEl);
+            await mapModule.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+    }
+}
