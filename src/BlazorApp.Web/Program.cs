@@ -99,7 +99,7 @@ app.Logger.LogInformation("Environment: {Env}; AD sign-in mode: {Mode}",
     app.Environment.EnvironmentName, app.Configuration["Ad:Mode"] ?? "Saso");
 
 if (app.Environment.IsDevelopment())
-    await DevSeeder.SeedAsync(app.Services);
+    await DevSeeder.SeedAsync(app.Services, app.Configuration.GetValue("Dev:SeedDemoData", false));
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

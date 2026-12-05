@@ -8,11 +8,14 @@ namespace BlazorApp.Infrastructure.Services;
 /// <summary>Development-only sample data so the request list has something to show.</summary>
 public static class DevSeeder
 {
-    public static async Task SeedAsync(IServiceProvider services)
+    /// <summary>Applies migrations; adds the demo users and requests only when <paramref name="demoData"/> is on
+    /// (setting <c>Dev:SeedDemoData</c>, off by default).</summary>
+    public static async Task SeedAsync(IServiceProvider services, bool demoData)
     {
         var factory = services.GetRequiredService<IDbContextFactory<AppDbContext>>();
         await using var db = await factory.CreateDbContextAsync();
         await db.Database.MigrateAsync();
+        if (!demoData) return;
 
         if (await db.Users.AnyAsync())
         {
