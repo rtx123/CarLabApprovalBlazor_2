@@ -18,6 +18,11 @@
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.158.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Certificate artwork, e.g. Pdf/Assets/saso-logo.png. Copied next to the app so the PDF renderer can load it. -->
+    <None Include="Pdf\Assets\**\*.png" CopyToOutputDirectory="PreserveNewest" LinkBase="Pdf\Assets" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

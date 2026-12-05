@@ -37,6 +37,24 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         o.ExpireTimeSpan = TimeSpan.FromMinutes(30);
         o.SlidingExpiration = true;
+        // A signed-out user who follows a link inside the app (Referer = this site) to a protected page lands on
+        // the login page with ?denied=true, which shows an "unauthorized - sign in" message. Opening the site
+        // directly (no Referer) shows the plain sign-in form.
+        o.Events.OnRedirectToLogin = ctx =>
+        {
+            var target = ctx.RedirectUri;
+            if (Uri.TryCreate(ctx.Request.Headers.Referer.ToString(), UriKind.Absolute, out var referer)
+                && string.Equals(referer.Authority, ctx.Request.Host.Value, StringComparison.OrdinalIgnoreCase))
+                target += (target.Contains('?') ? "&" : "?") + "denied=true";
+
+            if (string.Equals(ctx.Request.Headers.XRequestedWith, "XMLHttpRequest", StringComparison.Ordinal))
+            {
+                ctx.Response.Headers.Location = target;
+                ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            }
+            else ctx.Response.Redirect(target);
+            return Task.CompletedTask;
+        };
     });
 builder.Services.AddAuthorization();
 builder.Services.AddCascadingAuthenticationState();

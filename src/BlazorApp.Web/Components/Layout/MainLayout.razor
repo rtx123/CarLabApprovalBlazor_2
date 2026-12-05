@@ -10,16 +10,19 @@
     <MudDialogProvider />
     <MudSnackbarProvider />
 
-    <div dir="@(rtl ? "rtl" : "ltr")" class="dga-page @(isDark ? "dga-dark" : "")">
+    <div dir="@(rtl ? "rtl" : "ltr")" class="dga-page @(isDark ? "dga-dark" : "") @(IsStatic ? "dga-static" : "")">
         <MudLayout Class="dga-layout">
             @* DGA "UI Shell - Nav Header": 72px, logo + menu items at the start, actions at the end. *@
             <MudAppBar Elevation="0" Gutters="false" Class="dga-header">
                 <div class="dga-header-inner">
-                    <MudIconButton Class="dga-menu-toggle" Icon="@Icons.Material.Filled.Menu" Color="Color.Default"
-                                   aria-label="@L["MenuLabel"]" OnClick="() => menuOpen = !menuOpen" />
+                    @if (!IsStatic)
+                    {
+                        <MudIconButton Class="dga-menu-toggle" Icon="@Icons.Material.Filled.Menu" Color="Color.Default"
+                                       aria-label="@L["MenuLabel"]" OnClick="() => menuOpen = !menuOpen" />
+                    }
 
                     <a href="" class="dga-brand">
-                        <span class="dga-logo" aria-hidden="true"><MudIcon Icon="@Icons.Material.Filled.VerifiedUser" Size="Size.Small" /></span>
+                        <img class="dga-logo" src="images/app-logo.svg" alt="" aria-hidden="true" width="40" height="40" />
                         <span class="dga-brand-name">@L["AppName"]</span>
                     </a>
 
@@ -30,11 +33,20 @@
 
                     <div class="dga-header-actions">
                         @* Language switch: shows the OTHER language's name; a full reload applies the new culture. *@
-                        <MudButton OnClick="SwitchLanguage" Variant="Variant.Text" Color="Color.Default" Size="Size.Medium"
-                                   StartIcon="@Icons.Material.Filled.Translate" Class="dga-lang">@L["SwitchLanguage"]</MudButton>
-                        <MudTooltip Text="@(isDark ? L["LightMode"].Value : L["DarkMode"].Value)">
-                            <MudIconButton Icon="@(isDark ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)" Color="Color.Default" OnClick="() => isDark = !isDark" />
-                        </MudTooltip>
+                        @* Static pages (login) have no circuit, so the switch is a plain link there. *@
+                        @if (IsStatic)
+                        {
+                            <MudButton Href="@LanguageUrl" Variant="Variant.Text" Color="Color.Default" Size="Size.Medium"
+                                       StartIcon="@Icons.Material.Filled.Translate" Class="dga-lang">@L["SwitchLanguage"]</MudButton>
+                        }
+                        else
+                        {
+                            <MudButton OnClick="SwitchLanguage" Variant="Variant.Text" Color="Color.Default" Size="Size.Medium"
+                                       StartIcon="@Icons.Material.Filled.Translate" Class="dga-lang">@L["SwitchLanguage"]</MudButton>
+                            <MudTooltip Text="@(isDark ? L["LightMode"].Value : L["DarkMode"].Value)">
+                                <MudIconButton Icon="@(isDark ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)" Color="Color.Default" OnClick="() => isDark = !isDark" />
+                            </MudTooltip>
+                        }
 
                         <AuthorizeView>
                             <Authorized>
@@ -77,6 +89,9 @@
     private readonly MudTheme theme = DgaTheme.Create();
     private bool menuOpen;
     private bool isDark;
+
+    // No render mode = a static server-rendered page (the login page): click handlers don't run there.
+    private bool IsStatic => AssignedRenderMode is null;
 
     // Direction follows the language: Arabic = right-to-left, English = left-to-right.
     private bool rtl => CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft;

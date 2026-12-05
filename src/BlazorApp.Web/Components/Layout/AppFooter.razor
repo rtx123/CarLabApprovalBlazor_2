@@ -1,50 +1,133 @@
+@using System.Globalization
 @using BlazorApp.Web.Localization
 @using Microsoft.Extensions.Localization
 @inject IStringLocalizer<SharedResource> L
-@* DGA "UI Shell - Footer": link columns, divider, copyright + legal line.
-   Variants from the design: Default (background-neutral-100) and DarkGreen (background-SA-Flag). *@
-<footer class="dga-footer @(Variant == FooterVariant.DarkGreen ? "dga-footer--green" : "")">
-    <div class="dga-footer-inner">
-        <div class="dga-footer-columns">
-            <div class="dga-footer-col">
-                <div class="dga-footer-label">@L["FooterApprovals"]</div>
-                <a href="">@L["NavHome"]</a>
-                <a href="requests">@L["NavRequests"]</a>
-            </div>
-            <div class="dga-footer-col">
-                <div class="dga-footer-label">@L["FooterAccount"]</div>
-                <AuthorizeView>
-                    <Authorized>
-                        <span class="dga-footer-text">@string.Format(L["FooterSignedInAs"].Value, context.User.Identity?.Name)</span>
-                    </Authorized>
-                    <NotAuthorized>
-                        <a href="login">@L["FooterSignIn"]</a>
-                    </NotAuthorized>
-                </AuthorizeView>
-            </div>
-        </div>
+@* Footer modelled on saso.gov.sa: a light contact strip, the dark-green link area (link columns,
+   social + accessibility tools), and a bottom bar with the copyright, legal links and logo. *@
+<footer class="saso-footer">
+    <button type="button" class="saso-footer-top" title="@L["FooterBackToTop"]" aria-label="@L["FooterBackToTop"]"
+            onclick="window.scrollTo({ top: 0, behavior: 'smooth' })">
+        <MudIcon Icon="@Icons.Material.Filled.KeyboardArrowUp" />
+    </button>
 
-        <hr class="dga-footer-divider" />
-
-        <div class="dga-footer-bottom">
-            <div>
-                <div class="dga-footer-copy">@string.Format(L["FooterCopyright"].Value, DateTime.Now.Year, Organization ?? L["OrganizationName"].Value)</div>
-                <div class="dga-footer-legal">
-                    <a href="@TermsUrl">@L["FooterTerms"]</a>
-                    <span aria-hidden="true">|</span>
-                    <a href="@PrivacyUrl">@L["FooterPrivacy"]</a>
+    @* ---- Contact strip ---- *@
+    <div class="saso-footer-contact">
+        <div class="saso-footer-inner saso-footer-cards">
+            <div class="saso-footer-card">
+                <span class="saso-footer-card-icon"><MudIcon Icon="@Icons.Material.Outlined.Phone" /></span>
+                <div>
+                    <div class="saso-footer-card-label">@L["FooterUnifiedNumber"]</div>
+                    <a class="saso-footer-card-value" href="tel:8001160000" dir="ltr">8001160000 <MudIcon Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small" /></a>
                 </div>
             </div>
+            <div class="saso-footer-card">
+                <span class="saso-footer-card-icon"><MudIcon Icon="@Icons.Material.Outlined.Email" /></span>
+                <div>
+                    <div class="saso-footer-card-label">@L["FooterEmail"]</div>
+                    <a class="saso-footer-card-value" href="mailto:info@saso.gov.sa">info@saso.gov.sa <MudIcon Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small" /></a>
+                </div>
+            </div>
+            <div class="saso-footer-card saso-footer-card--wide">
+                <span class="saso-footer-card-icon"><MudIcon Icon="@Icons.Material.Outlined.LocationOn" /></span>
+                <div>
+                    <div class="saso-footer-card-label">@L["FooterAddress"]</div>
+                    <a class="saso-footer-card-value" href="https://www.google.com/maps?ll=24.736062,46.639079&z=14&cid=16845666765512961214"
+                       target="_blank" rel="noopener noreferrer">@L["FooterCountry"] <MudIcon Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small" /></a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* ---- Dark green link area ---- *@
+    <div class="saso-footer-main">
+        <div class="saso-footer-inner saso-footer-columns">
+            <ul class="saso-footer-col">
+                <li><h5>@L["FooterApprovals"]</h5></li>
+                <li><a href="">@L["NavHome"]</a></li>
+                <li><a href="requests">@L["NavRequests"]</a></li>
+                <AuthorizeView>
+                    <Authorized>
+                        <li class="saso-footer-text">@string.Format(L["FooterSignedInAs"].Value, context.User.Identity?.Name)</li>
+                    </Authorized>
+                    <NotAuthorized>
+                        <li><a href="login">@L["FooterSignIn"]</a></li>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </ul>
+
+            <ul class="saso-footer-col">
+                <li><h5>@L["FooterImportantLinks"]</h5></li>
+                <li><a href="@SasoUrl("Pages/default.aspx")" target="_blank" rel="noopener noreferrer">@L["FooterSasoSite"] <MudIcon Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small" /></a></li>
+                <li><a href="https://my.gov.sa/@Lang" target="_blank" rel="noopener noreferrer">@L["FooterNationalPlatform"] <MudIcon Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small" /></a></li>
+                <li><a href="https://od.data.gov.sa/@Lang" target="_blank" rel="noopener noreferrer">@L["FooterOpenData"] <MudIcon Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small" /></a></li>
+                <li><a href="@(PrivacyUrl ?? SasoUrl("privacy_policy/Pages/Privacy-Policy.aspx"))" target="_blank" rel="noopener noreferrer">@L["FooterPrivacy"] <MudIcon Icon="@Icons.Material.Filled.Link" Size="Size.Small" /></a></li>
+            </ul>
+
+            <ul class="saso-footer-col">
+                <li><h5>@L["FooterSupport"]</h5></li>
+                <li><a href="@SasoUrl("contactus/Pages/ContactUs.aspx")" target="_blank" rel="noopener noreferrer">@L["FooterContactUs"]</a></li>
+                <li><a href="@SasoUrl("faq/pages/default.aspx")" target="_blank" rel="noopener noreferrer">@L["FooterFaq"]</a></li>
+            </ul>
+
+            <div class="saso-footer-col saso-footer-tools">
+                <h4>@L["FooterFollowUs"]</h4>
+                <div class="saso-footer-icons">
+                    <a href="https://twitter.com/SASOGOV" target="_blank" rel="noopener noreferrer" aria-label="X">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>
+                    </a>
+                    <a href="https://www.facebook.com/SASOGOV" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+                        <MudIcon Icon="@Icons.Custom.Brands.Facebook" Size="Size.Small" />
+                    </a>
+                    <a href="https://www.youtube.com/user/sasogov" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
+                        <MudIcon Icon="@Icons.Custom.Brands.YouTube" Size="Size.Small" />
+                    </a>
+                    <a href="https://www.instagram.com/sasogov" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+                        <MudIcon Icon="@Icons.Custom.Brands.Instagram" Size="Size.Small" />
+                    </a>
+                </div>
+
+                <h4>@L["FooterAccessibility"]</h4>
+                <div class="saso-footer-icons">
+                    @* Scales the root font size; MudBlazor and the DGA tokens are rem-based, so the whole page follows. *@
+                    <button type="button" title="@L["FooterFontLarger"]" aria-label="@L["FooterFontLarger"]"
+                            onclick="(function(){var h=document.documentElement,s=parseFloat(getComputedStyle(h).fontSize);h.style.fontSize=Math.min(s+2,24)+'px';})()">
+                        <MudIcon Icon="@Icons.Material.Filled.ZoomIn" Size="Size.Small" />
+                    </button>
+                    <button type="button" title="@L["FooterFontSmaller"]" aria-label="@L["FooterFontSmaller"]"
+                            onclick="(function(){var h=document.documentElement,s=parseFloat(getComputedStyle(h).fontSize);h.style.fontSize=Math.max(s-2,12)+'px';})()">
+                        <MudIcon Icon="@Icons.Material.Filled.ZoomOut" Size="Size.Small" />
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* ---- Bottom bar ---- *@
+    <div class="saso-footer-bottom">
+        <div class="saso-footer-inner saso-footer-bottom-inner">
+            <div>
+                <div class="saso-footer-copy">@string.Format(L["FooterCopyright"].Value, DateTime.Now.Year, Organization ?? L["OrganizationName"].Value)</div>
+                <ul class="saso-footer-legal">
+                    <li><a href="@(TermsUrl ?? SasoUrl("privacy_policy/Pages/default.aspx"))" target="_blank" rel="noopener noreferrer">@L["FooterTerms"]</a></li>
+                    <li><a href="@SasoUrl("sitemap/Pages/default.aspx")" target="_blank" rel="noopener noreferrer">@L["FooterSitemap"]</a></li>
+                    <li><a href="@(PrivacyUrl ?? SasoUrl("privacy_policy/Pages/Privacy-Policy.aspx"))" target="_blank" rel="noopener noreferrer">@L["FooterPrivacy"]</a></li>
+                </ul>
+            </div>
+            <a class="saso-footer-logo" href="@SasoUrl("Pages/default.aspx")" target="_blank" rel="noopener noreferrer">
+                <img src="images/saso-logo.svg" alt="@L["OrganizationName"]" />
+            </a>
         </div>
     </div>
 </footer>
 
 @code {
-    public enum FooterVariant { Default, DarkGreen }
-
-    [Parameter] public FooterVariant Variant { get; set; } = FooterVariant.Default;
     /// <summary>Overrides the localized organisation name in the copyright line.</summary>
     [Parameter] public string? Organization { get; set; }
-    [Parameter] public string TermsUrl { get; set; } = "#";
-    [Parameter] public string PrivacyUrl { get; set; } = "#";
+    /// <summary>Overrides the default saso.gov.sa terms page.</summary>
+    [Parameter] public string? TermsUrl { get; set; }
+    /// <summary>Overrides the default saso.gov.sa privacy page.</summary>
+    [Parameter] public string? PrivacyUrl { get; set; }
+
+    private static string Lang => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "ar" : "en";
+    private static string SasoUrl(string path) => $"https://www.saso.gov.sa/{Lang}/{path}";
 }

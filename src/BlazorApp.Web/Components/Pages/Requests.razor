@@ -28,6 +28,14 @@
             }
         </MudSelect>
     </MudItem>
+    <MudItem xs="12" md="3">
+        <MudSelect T="int" Label="@L["DashResult"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                   Value="resultFilter" ValueChanged="OnResultChanged">
+            <MudSelectItem T="int" Value="0">@L["StateAll"]</MudSelectItem>
+            <MudSelectItem T="int" Value="@((int)ResultStatus.Passed)">@L["ResultPassed"]</MudSelectItem>
+            <MudSelectItem T="int" Value="@((int)ResultStatus.Failed)">@L["ResultFailed"]</MudSelectItem>
+        </MudSelect>
+    </MudItem>
     @if (branches.Count > 1)
     {
         <MudItem xs="12" md="3">
@@ -41,7 +49,7 @@
             </MudSelect>
         </MudItem>
     }
-    <MudItem xs="12" md="@(branches.Count > 1 ? 6 : 9)">
+    <MudItem xs="12" md="@(branches.Count > 1 ? 3 : 6)">
         <MudTextField T="string" Label="@L["FilterSearch"]" Variant="Variant.Outlined" Margin="Margin.Dense"
                       Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
                       Immediate="true" DebounceInterval="350" Clearable="true"
@@ -72,20 +80,19 @@ else
                        OnClick="() => Decide(ApprovalDecisionType.Rejected)">
                 @string.Format(L["RejectSelected"].Value, selected.Count)
             </MudButton>
-            <MudTextField T="string" @bind-Value="notes" Placeholder="@L["NotesPlaceholder"]" Variant="Variant.Outlined"
-                          Margin="Margin.Dense" Style="max-width:320px" />
         </MudStack>
     }
 
     <MudTable T="RequestRow" @ref="table" ServerData="LoadServerData" Hover="true" Dense="true" Elevation="1">
         <HeaderContent>
             <MudTh Style="width:48px"></MudTh>
-            <MudTh>@L["ColCertificate"]</MudTh>
-            <MudTh>@L["ColVin"]</MudTh>
-            <MudTh>@L["ColImporter"]</MudTh>
-            <MudTh>@L["ColBranch"]</MudTh>
-            <MudTh>@L["ColLabResult"]</MudTh>
-            <MudTh>@L["ColStatus"]</MudTh>
+            @* Click a header to sort (ascending → descending → off); the sort runs in the database across all pages. *@
+            <MudTh><MudTableSortLabel T="RequestRow" SortLabel="@nameof(RequestSort.Certificate)">@L["ColCertificate"]</MudTableSortLabel></MudTh>
+            <MudTh><MudTableSortLabel T="RequestRow" SortLabel="@nameof(RequestSort.Vin)">@L["ColVin"]</MudTableSortLabel></MudTh>
+            <MudTh><MudTableSortLabel T="RequestRow" SortLabel="@nameof(RequestSort.Importer)">@L["ColImporter"]</MudTableSortLabel></MudTh>
+            <MudTh><MudTableSortLabel T="RequestRow" SortLabel="@nameof(RequestSort.Branch)">@L["ColBranch"]</MudTableSortLabel></MudTh>
+            <MudTh><MudTableSortLabel T="RequestRow" SortLabel="@nameof(RequestSort.LabResult)">@L["ColLabResult"]</MudTableSortLabel></MudTh>
+            <MudTh><MudTableSortLabel T="RequestRow" SortLabel="@nameof(RequestSort.Status)">@L["ColStatus"]</MudTableSortLabel></MudTh>
             <MudTh Style="width:64px">@L["ColPdf"]</MudTh>
         </HeaderContent>
         <RowTemplate>
@@ -147,14 +154,16 @@ else
 @code {
     private IReadOnlyList<Branch> branches = [];
     private int branchId;   // 0 = all authorized branches
+    private int resultFilter;   // 0 = all lab results, else (int)ResultStatus
     private MudTable<RequestRow>? table;
     private readonly HashSet<int> selected = [];
     private int userId;
     private bool canApprove, busy;
-    private string? search, notes;
+    private string? search;
     private RequestState state = RequestState.Pending;
 
     [SupplyParameterFromQuery(Name = "state")] private string? StateParam { get; set; }
+    [SupplyParameterFromQuery(Name = "result")] private string? ResultParam { get; set; }
 
     private static double WaitHours(RequestRow r) => Math.Max(0, (DateTime.UtcNow - r.CreatedUtc).TotalHours);
 
@@ -173,6 +182,8 @@ else
     {
         // e.g. /requests?state=overdue (from the delay-alert bell)
         if (Enum.TryParse<RequestState>(StateParam, ignoreCase: true, out var preset)) state = preset;
+        // e.g. /requests?result=failed
+        if (Enum.TryParse<ResultStatus>(ResultParam, ignoreCase: true, out var res) && Enum.IsDefined(res)) resultFilter = (int)res;
 
         var principal = (await AuthState.GetAuthenticationStateAsync()).User;
         _ = int.TryParse(principal.FindFirst(ClaimTypes.NameIdentifier)?.Value, out userId);
@@ -187,7 +198,11 @@ else
     private async Task<TableData<RequestRow>> LoadServerData(TableState ts, CancellationToken ct)
     {
         if (userId == 0) return new TableData<RequestRow> { Items = [], TotalItems = 0 };
-        var r = await RequestSvc.SearchAsync(new RequestQuery(userId, search, state, ts.Page + 1, ts.PageSize, branchId == 0 ? null : branchId), ct);
+        var sort = ts.SortDirection != SortDirection.None && Enum.TryParse<RequestSort>(ts.SortLabel, out var col)
+            ? col : RequestSort.Default;
+        var r = await RequestSvc.SearchAsync(new RequestQuery(userId, search, state, ts.Page + 1, ts.PageSize,
+            branchId == 0 ? null : branchId, resultFilter == 0 ? null : (ResultStatus)resultFilter,
+            sort, ts.SortDirection == SortDirection.Descending, BranchByArabicName: IsArabic), ct);
         return new TableData<RequestRow> { Items = r.Items, TotalItems = r.Total };
     }
 
@@ -199,6 +214,7 @@ else
 
     private async Task OnBranchChanged(int id) { branchId = id; await Reload(); }
     private async Task OnStateChanged(RequestState s) { state = s; await Reload(); }
+    private async Task OnResultChanged(int r) { resultFilter = r; await Reload(); }
     private async Task OnSearchChanged(string? s) { search = s; await Reload(); }
 
     private async Task ShowPdf(RequestRow row)
@@ -241,7 +257,7 @@ else
         busy = true;
         try
         {
-            var r = await RequestSvc.DecideAsync(userId, selected.ToList(), decision, notes);
+            var r = await RequestSvc.DecideAsync(userId, selected.ToList(), decision, notes: null);
             if (r.Error is not null)
             {
                 var key = r.Error == DecisionErrors.NoSelection ? "ErrNoSelection" : "ErrNotAllowed";
@@ -253,7 +269,6 @@ else
                 if (r.Skipped > 0) text += " " + string.Format(L["ToastSkipped"].Value, r.Skipped);
                 Snackbar.Add(text, r.Applied == 0 ? Severity.Warning : Severity.Success);
             }
-            notes = null;
             await Reload();
         }
         finally { busy = false; }

@@ -13,6 +13,8 @@
      - VehicleCcrs linked by VIN = ChassisNo, compliant / non-compliant.
 
    Safe to re-run: it refuses to run if Users already has rows.
+   Run with UTF-8 input so the Arabic values are stored correctly:
+     sqlcmd -S <server> -E -C -d CarLabsDB -f 65001 -i SeedTestData.sql
    Test e-mails use the "example.test" domain (Ad:Mode = "Dev").
    ===================================================================== */
 SET NOCOUNT ON;

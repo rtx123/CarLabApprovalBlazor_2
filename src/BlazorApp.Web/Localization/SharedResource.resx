@@ -20,9 +20,26 @@
   <data name="FooterAccount" xml:space="preserve"><value>Account</value></data>
   <data name="FooterSignedInAs" xml:space="preserve"><value>Signed in as {0}</value></data>
   <data name="FooterSignIn" xml:space="preserve"><value>Sign in</value></data>
-  <data name="FooterCopyright" xml:space="preserve"><value>All rights reserved © {0} {1}</value></data>
+  <data name="FooterCopyright" xml:space="preserve"><value>All rights reserved to {1} © {0}</value></data>
   <data name="FooterTerms" xml:space="preserve"><value>Terms and Conditions</value></data>
   <data name="FooterPrivacy" xml:space="preserve"><value>Privacy Policy</value></data>
+  <data name="FooterUnifiedNumber" xml:space="preserve"><value>Unified number</value></data>
+  <data name="FooterEmail" xml:space="preserve"><value>Email</value></data>
+  <data name="FooterAddress" xml:space="preserve"><value>Riyadh - Al Muhammadiyah - opposite King Saud University, P.O. Box 3437, Riyadh 11471</value></data>
+  <data name="FooterCountry" xml:space="preserve"><value>Kingdom of Saudi Arabia</value></data>
+  <data name="FooterImportantLinks" xml:space="preserve"><value>Important links</value></data>
+  <data name="FooterSasoSite" xml:space="preserve"><value>SASO website</value></data>
+  <data name="FooterNationalPlatform" xml:space="preserve"><value>National Unified Platform</value></data>
+  <data name="FooterOpenData" xml:space="preserve"><value>Open Data Platform</value></data>
+  <data name="FooterSupport" xml:space="preserve"><value>Support and help</value></data>
+  <data name="FooterContactUs" xml:space="preserve"><value>Contact us</value></data>
+  <data name="FooterFaq" xml:space="preserve"><value>FAQs</value></data>
+  <data name="FooterFollowUs" xml:space="preserve"><value>Follow us</value></data>
+  <data name="FooterAccessibility" xml:space="preserve"><value>Accessibility tools</value></data>
+  <data name="FooterFontLarger" xml:space="preserve"><value>Increase font size</value></data>
+  <data name="FooterFontSmaller" xml:space="preserve"><value>Decrease font size</value></data>
+  <data name="FooterSitemap" xml:space="preserve"><value>Sitemap</value></data>
+  <data name="FooterBackToTop" xml:space="preserve"><value>Back to top</value></data>
   <data name="OrganizationName" xml:space="preserve"><value>SASO</value></data>
 
   <!-- Home -->
@@ -39,10 +56,12 @@
   <data name="LoginInvalid" xml:space="preserve"><value>Invalid user name or password.</value></data>
   <data name="LoginNotRegistered" xml:space="preserve"><value>Your account is valid but has no access to this application. Contact an administrator.</value></data>
   <data name="LoginUnavailable" xml:space="preserve"><value>The directory service is unavailable. Please try again later.</value></data>
+  <data name="UnauthorizedTitle" xml:space="preserve"><value>Unauthorized access</value></data>
+  <data name="UnauthorizedText" xml:space="preserve"><value>You must sign in to open this page.</value></data>
 
   <!-- Requests -->
   <data name="RequestsTitle" xml:space="preserve"><value>Car lab requests</value></data>
-  <data name="FilterStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="FilterStatus" xml:space="preserve"><value>Request status</value></data>
   <data name="FilterBranch" xml:space="preserve"><value>Branch</value></data>
   <data name="FilterAllBranches" xml:space="preserve"><value>All my branches</value></data>
   <data name="FilterSearch" xml:space="preserve"><value>Search (certificate, VIN, importer)</value></data>
@@ -50,7 +69,6 @@
   <data name="ViewOnlyAlert" xml:space="preserve"><value>This user can view but not approve (not a head or delegate).</value></data>
   <data name="ApproveSelected" xml:space="preserve"><value>Approve selected ({0})</value></data>
   <data name="RejectSelected" xml:space="preserve"><value>Reject selected ({0})</value></data>
-  <data name="NotesPlaceholder" xml:space="preserve"><value>Notes (optional)</value></data>
   <data name="ColCertificate" xml:space="preserve"><value>Certificate</value></data>
   <data name="ColVin" xml:space="preserve"><value>VIN</value></data>
   <data name="ColImporter" xml:space="preserve"><value>Importer</value></data>

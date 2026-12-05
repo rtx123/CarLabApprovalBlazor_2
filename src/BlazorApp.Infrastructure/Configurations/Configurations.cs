@@ -84,6 +84,12 @@ public class CarLabRequestConfig : IEntityTypeConfiguration<CarLabRequest>
         b.Property(x => x.MobileNo).HasMaxLength(20);
         b.Property(x => x.VehicleCardNo).HasMaxLength(30);
         b.Property(x => x.Remarks).HasMaxLength(1000);
+        b.Property(x => x.BrandName).HasMaxLength(100);
+        b.Property(x => x.ModelName).HasMaxLength(100);
+        b.Property(x => x.ColorName).HasMaxLength(50);
+        b.Property(x => x.VehicleType).HasMaxLength(50);
+        b.Property(x => x.RepairFaultType).HasMaxLength(200);
+        b.Property(x => x.ConditionNotes).HasMaxLength(500);
         b.Property(x => x.MakerCode).HasPrecision(18, 0);
         b.Property(x => x.ModelCode).HasPrecision(18, 0);
         b.Property(x => x.PortCode).HasPrecision(18, 0);

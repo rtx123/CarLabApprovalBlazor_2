@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web-dev",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/BlazorApp.Web", "--launch-profile", "http"],
+      "env": { "Ad__Mode": "Dev" },
+      "port": 5142
+    }
+  ]
+}

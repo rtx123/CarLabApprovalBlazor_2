@@ -167,6 +167,10 @@ namespace BlazorApp.Infrastructure.Migrations
                     b.Property<int>("BranchId")
                         .HasColumnType("int");
 
+                    b.Property<string>("BrandName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("BusinessId")
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
@@ -174,7 +178,13 @@ namespace BlazorApp.Infrastructure.Migrations
                     b.Property<short?>("CarSerialNo")
                         .HasColumnType("smallint");
 
+                    b.Property<int?>("Category")
+                        .HasColumnType("int");
+
                     b.Property<DateOnly?>("CertificateDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("CertificateExpiryDate")
                         .HasColumnType("date");
 
                     b.Property<string>("CertificateNo")
@@ -190,8 +200,22 @@ namespace BlazorApp.Infrastructure.Migrations
                     b.Property<short?>("ColorCode")
                         .HasColumnType("smallint");
 
+                    b.Property<string>("ColorName")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int?>("Condition")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ConditionNotes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<int>("DamageTypes")
+                        .HasColumnType("int");
 
                     b.Property<DateOnly?>("DeclarationDate")
                         .HasColumnType("date");
@@ -225,6 +249,10 @@ namespace BlazorApp.Infrastructure.Migrations
                         .HasPrecision(18)
                         .HasColumnType("decimal(18,0)");
 
+                    b.Property<string>("ModelName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<decimal?>("PortCode")
                         .HasPrecision(18)
                         .HasColumnType("decimal(18,0)");
@@ -232,6 +260,10 @@ namespace BlazorApp.Infrastructure.Migrations
                     b.Property<string>("Remarks")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("RepairFaultType")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<DateOnly?>("RequestDate")
                         .HasColumnType("date");
@@ -259,6 +291,10 @@ namespace BlazorApp.Infrastructure.Migrations
                     b.Property<short?>("VehicleStatus")
                         .HasColumnType("smallint");
 
+                    b.Property<string>("VehicleType")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CertificateNo")
@@ -269,6 +305,493 @@ namespace BlazorApp.Infrastructure.Migrations
                     b.HasIndex("BranchId", "ResultStatus");
 
                     b.ToTable("CarLabRequests");
+                });
+
+            modelBuilder.Entity("BlazorApp.Domain.Entities.InspectionItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("AppliesTo")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("HasSignalModes")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Section")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Section", "SortOrder");
+
+                    b.ToTable("InspectionItems");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 101,
+                            HasSignalModes = false,
+                            NameAr = "نظام المقود في الجهة اليسرى وغير معدّل",
+                            NameEn = "Steering on the left, unmodified",
+                            Section = 1,
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = 102,
+                            HasSignalModes = false,
+                            NameAr = "الحماية ضد السرقة (إلزامية من موديل 2001 فما بعد)",
+                            NameEn = "Anti-theft protection (mandatory from 2001 models)",
+                            Section = 1,
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = 103,
+                            HasSignalModes = false,
+                            NameAr = "مرآة الرؤية الخلفية",
+                            NameEn = "Rear-view mirror",
+                            Section = 1,
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = 104,
+                            HasSignalModes = false,
+                            NameAr = "المنبّه",
+                            NameEn = "Horn",
+                            Section = 1,
+                            SortOrder = 4
+                        },
+                        new
+                        {
+                            Id = 105,
+                            HasSignalModes = false,
+                            NameAr = "كابح الطوارئ",
+                            NameEn = "Emergency brake",
+                            Section = 1,
+                            SortOrder = 5
+                        },
+                        new
+                        {
+                            Id = 106,
+                            HasSignalModes = false,
+                            NameAr = "المقاعد الأمامية ووسائد الرأس",
+                            NameEn = "Front seats and head restraints",
+                            Section = 1,
+                            SortOrder = 6
+                        },
+                        new
+                        {
+                            Id = 107,
+                            HasSignalModes = false,
+                            NameAr = "أحزمة الأمان: ثلاثية للأمامية، ثنائية أو ثلاثية للبقية",
+                            NameEn = "Seat belts: 3-point front, 2- or 3-point others",
+                            Section = 1,
+                            SortOrder = 7
+                        },
+                        new
+                        {
+                            Id = 108,
+                            HasSignalModes = false,
+                            NameAr = "وسائل الأمان والسلامة والوسائد الهوائية",
+                            NameEn = "Safety equipment and airbags",
+                            Section = 1,
+                            SortOrder = 8
+                        },
+                        new
+                        {
+                            Id = 109,
+                            HasSignalModes = false,
+                            NameAr = "طفاية حريق",
+                            NameEn = "Fire extinguisher",
+                            Section = 1,
+                            SortOrder = 9
+                        },
+                        new
+                        {
+                            Id = 110,
+                            HasSignalModes = false,
+                            NameAr = "عداد السرعة (كم/ساعة)",
+                            NameEn = "Speedometer (km/h)",
+                            Section = 1,
+                            SortOrder = 10
+                        },
+                        new
+                        {
+                            Id = 111,
+                            HasSignalModes = false,
+                            NameAr = "نوع الوقود: ديزل / بنزين خالٍ من الرصاص",
+                            NameEn = "Fuel type: diesel / unleaded petrol",
+                            Section = 1,
+                            SortOrder = 11
+                        },
+                        new
+                        {
+                            Id = 112,
+                            HasSignalModes = false,
+                            NameAr = "نوع تبريد المحرك",
+                            NameEn = "Engine cooling type",
+                            Section = 1,
+                            SortOrder = 12
+                        },
+                        new
+                        {
+                            Id = 113,
+                            HasSignalModes = false,
+                            NameAr = "البطارية: تحذير باللغة الإنجليزية",
+                            NameEn = "Battery: English warning label",
+                            Section = 1,
+                            SortOrder = 13
+                        },
+                        new
+                        {
+                            Id = 114,
+                            HasSignalModes = false,
+                            NameAr = "عمود قيادة ماص للصدمات",
+                            NameEn = "Energy-absorbing steering column",
+                            Section = 1,
+                            SortOrder = 14
+                        },
+                        new
+                        {
+                            Id = 115,
+                            HasSignalModes = false,
+                            NameAr = "نظام التعليق والتوجيه (الأمامي)",
+                            NameEn = "Suspension and steering (front)",
+                            Section = 1,
+                            SortOrder = 15
+                        },
+                        new
+                        {
+                            Id = 116,
+                            HasSignalModes = false,
+                            NameAr = "نظام التعليق والتوجيه (الخلفي)",
+                            NameEn = "Suspension and steering (rear)",
+                            Section = 1,
+                            SortOrder = 16
+                        },
+                        new
+                        {
+                            Id = 201,
+                            HasSignalModes = true,
+                            NameAr = "زيت الفرامل",
+                            NameEn = "Brake fluid",
+                            Section = 2,
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = 202,
+                            HasSignalModes = true,
+                            NameAr = "فرامل الطوارئ",
+                            NameEn = "Parking brake",
+                            Section = 2,
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = 203,
+                            HasSignalModes = true,
+                            NameAr = "زيت المحرك",
+                            NameEn = "Engine oil",
+                            Section = 2,
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = 204,
+                            HasSignalModes = true,
+                            NameAr = "حزام الأمان",
+                            NameEn = "Seat belt",
+                            Section = 2,
+                            SortOrder = 4
+                        },
+                        new
+                        {
+                            Id = 205,
+                            HasSignalModes = true,
+                            NameAr = "الوسائد الهوائية",
+                            NameEn = "Airbags",
+                            Section = 2,
+                            SortOrder = 5
+                        },
+                        new
+                        {
+                            Id = 301,
+                            HasSignalModes = false,
+                            NameAr = "نظام الفرامل",
+                            NameEn = "Brake system",
+                            Section = 3,
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = 302,
+                            HasSignalModes = false,
+                            NameAr = "مساحات الزجاج الأمامي",
+                            NameEn = "Windscreen wipers",
+                            Section = 3,
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = 303,
+                            HasSignalModes = false,
+                            NameAr = "المرايا الجانبية (يمين ويسار)",
+                            NameEn = "Side mirrors (left and right)",
+                            Section = 3,
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = 304,
+                            HasSignalModes = false,
+                            NameAr = "الزجاج الأمامي رقائقي",
+                            NameEn = "Laminated windscreen",
+                            Section = 3,
+                            SortOrder = 4
+                        },
+                        new
+                        {
+                            Id = 305,
+                            HasSignalModes = false,
+                            NameAr = "تظليل الأمامي والجانبي الأمامي بحد أعلى 30%",
+                            NameEn = "Front and front-side tint, 30% max",
+                            Section = 3,
+                            SortOrder = 5
+                        },
+                        new
+                        {
+                            Id = 306,
+                            HasSignalModes = false,
+                            NameAr = "تظليل الجانبي الخلفي والخلفي بحد أعلى 50%",
+                            NameEn = "Rear-side and rear tint, 50% max",
+                            Section = 3,
+                            SortOrder = 6
+                        },
+                        new
+                        {
+                            Id = 307,
+                            HasSignalModes = false,
+                            NameAr = "الإطارات والاحتياطي (المقلّص مقبول، سي مرفوض)",
+                            NameEn = "Tyres incl. spare (space-saver accepted, C rejected)",
+                            Section = 3,
+                            SortOrder = 7
+                        },
+                        new
+                        {
+                            Id = 308,
+                            HasSignalModes = false,
+                            NameAr = "الصدمات المعدنية مغطاة بالمطاط",
+                            NameEn = "Metal bumpers covered with rubber",
+                            Section = 3,
+                            SortOrder = 8
+                        },
+                        new
+                        {
+                            Id = 309,
+                            HasSignalModes = false,
+                            NameAr = "حالة الدهان",
+                            NameEn = "Paint condition",
+                            Section = 3,
+                            SortOrder = 9
+                        },
+                        new
+                        {
+                            Id = 310,
+                            HasSignalModes = false,
+                            NameAr = "حالة الهيكل",
+                            NameEn = "Body condition",
+                            Section = 3,
+                            SortOrder = 10
+                        },
+                        new
+                        {
+                            Id = 311,
+                            HasSignalModes = false,
+                            NameAr = "حالة الشاصي",
+                            NameEn = "Chassis condition",
+                            Section = 3,
+                            SortOrder = 11
+                        },
+                        new
+                        {
+                            Id = 401,
+                            HasSignalModes = false,
+                            NameAr = "الضوء المنخفض",
+                            NameEn = "Low beam",
+                            Section = 4,
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = 402,
+                            HasSignalModes = false,
+                            NameAr = "النور العالي",
+                            NameEn = "High beam",
+                            Section = 4,
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = 403,
+                            HasSignalModes = false,
+                            NameAr = "نور الوقوف",
+                            NameEn = "Parking light",
+                            Section = 4,
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = 404,
+                            HasSignalModes = false,
+                            NameAr = "تنبيه الرجوع للخلف",
+                            NameEn = "Reversing light",
+                            Section = 4,
+                            SortOrder = 4
+                        },
+                        new
+                        {
+                            Id = 405,
+                            HasSignalModes = false,
+                            NameAr = "إشارة الدوران",
+                            NameEn = "Turn signals",
+                            Section = 4,
+                            SortOrder = 5
+                        },
+                        new
+                        {
+                            Id = 406,
+                            HasSignalModes = false,
+                            NameAr = "إشارة الفرامل",
+                            NameEn = "Brake light",
+                            Section = 4,
+                            SortOrder = 6
+                        },
+                        new
+                        {
+                            Id = 407,
+                            HasSignalModes = false,
+                            NameAr = "إشارة التحذير",
+                            NameEn = "Hazard lights",
+                            Section = 4,
+                            SortOrder = 7
+                        },
+                        new
+                        {
+                            Id = 408,
+                            HasSignalModes = false,
+                            NameAr = "إضاءة لوحة الأرقام الخلفية",
+                            NameEn = "Rear plate light",
+                            Section = 4,
+                            SortOrder = 8
+                        },
+                        new
+                        {
+                            Id = 501,
+                            HasSignalModes = false,
+                            NameAr = "أول أكسيد الكربون CO% (البنزين فقط)",
+                            NameEn = "Carbon monoxide CO% (petrol only)",
+                            Section = 5,
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = 502,
+                            HasSignalModes = false,
+                            NameAr = "الهيدروكربونات HC% (البنزين فقط)",
+                            NameEn = "Hydrocarbons HC% (petrol only)",
+                            Section = 5,
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = 503,
+                            HasSignalModes = false,
+                            NameAr = "تهريب الزيوت",
+                            NameEn = "Oil leaks",
+                            Section = 5,
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = 601,
+                            AppliesTo = 1,
+                            HasSignalModes = false,
+                            NameAr = "سيارات الركوب: لا تقل عن 180 كم/ساعة (S)",
+                            NameEn = "Passenger cars: at least 180 km/h (S)",
+                            Section = 6,
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = 602,
+                            AppliesTo = 2,
+                            HasSignalModes = false,
+                            NameAr = "الشاحنات الخفيفة: لا تقل عن 130 كم/ساعة (M)",
+                            NameEn = "Light trucks: at least 130 km/h (M)",
+                            Section = 6,
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = 603,
+                            AppliesTo = 3,
+                            HasSignalModes = false,
+                            NameAr = "الشاحنات الثقيلة: لا تقل عن 110 كم/ساعة (K)",
+                            NameEn = "Heavy trucks: at least 110 km/h (K)",
+                            Section = 6,
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = 604,
+                            AppliesTo = 4,
+                            HasSignalModes = false,
+                            NameAr = "الحافلات: لا تقل عن 130 كم/ساعة (M)",
+                            NameEn = "Buses: at least 130 km/h (M)",
+                            Section = 6,
+                            SortOrder = 4
+                        });
+                });
+
+            modelBuilder.Entity("BlazorApp.Domain.Entities.InspectionResult", b =>
+                {
+                    b.Property<int>("CarLabRequestId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("InspectionItemId")
+                        .HasColumnType("int");
+
+                    b.Property<bool?>("AudibleOk")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("Passed")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("VisualOk")
+                        .HasColumnType("bit");
+
+                    b.HasKey("CarLabRequestId", "InspectionItemId");
+
+                    b.HasIndex("InspectionItemId");
+
+                    b.ToTable("InspectionResults");
                 });
 
             modelBuilder.Entity("BlazorApp.Domain.Entities.Role", b =>
@@ -502,6 +1025,25 @@ namespace BlazorApp.Infrastructure.Migrations
                     b.Navigation("Branch");
                 });
 
+            modelBuilder.Entity("BlazorApp.Domain.Entities.InspectionResult", b =>
+                {
+                    b.HasOne("BlazorApp.Domain.Entities.CarLabRequest", "CarLabRequest")
+                        .WithMany("Inspection")
+                        .HasForeignKey("CarLabRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("BlazorApp.Domain.Entities.InspectionItem", "InspectionItem")
+                        .WithMany()
+                        .HasForeignKey("InspectionItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CarLabRequest");
+
+                    b.Navigation("InspectionItem");
+                });
+
             modelBuilder.Entity("BlazorApp.Domain.Entities.UserBranchAuthorization", b =>
                 {
                     b.HasOne("BlazorApp.Domain.Entities.Branch", "Branch")
@@ -557,6 +1099,8 @@ namespace BlazorApp.Infrastructure.Migrations
             modelBuilder.Entity("BlazorApp.Domain.Entities.CarLabRequest", b =>
                 {
                     b.Navigation("Decisions");
+
+                    b.Navigation("Inspection");
                 });
 
             modelBuilder.Entity("BlazorApp.Domain.Entities.Role", b =>

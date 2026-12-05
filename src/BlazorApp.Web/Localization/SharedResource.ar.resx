@@ -20,9 +20,26 @@
   <data name="FooterAccount" xml:space="preserve"><value>الحساب</value></data>
   <data name="FooterSignedInAs" xml:space="preserve"><value>تم تسجيل الدخول باسم {0}</value></data>
   <data name="FooterSignIn" xml:space="preserve"><value>تسجيل الدخول</value></data>
-  <data name="FooterCopyright" xml:space="preserve"><value>جميع الحقوق محفوظة © {0} {1}</value></data>
+  <data name="FooterCopyright" xml:space="preserve"><value>جميع الحقوق محفوظة - {1} © {0}</value></data>
   <data name="FooterTerms" xml:space="preserve"><value>الشروط والأحكام</value></data>
   <data name="FooterPrivacy" xml:space="preserve"><value>سياسة الخصوصية</value></data>
+  <data name="FooterUnifiedNumber" xml:space="preserve"><value>الرقم الموحد</value></data>
+  <data name="FooterEmail" xml:space="preserve"><value>البريد الإلكتروني</value></data>
+  <data name="FooterAddress" xml:space="preserve"><value>الرياض - حي المحمدية - أمام جامعة الملك سعود ص.ب 3437 الرياض 11471</value></data>
+  <data name="FooterCountry" xml:space="preserve"><value>المملكة العربية السعودية</value></data>
+  <data name="FooterImportantLinks" xml:space="preserve"><value>روابط هامة</value></data>
+  <data name="FooterSasoSite" xml:space="preserve"><value>موقع الهيئة</value></data>
+  <data name="FooterNationalPlatform" xml:space="preserve"><value>المنصة الوطنية الموحدة</value></data>
+  <data name="FooterOpenData" xml:space="preserve"><value>منصة البيانات المفتوحة</value></data>
+  <data name="FooterSupport" xml:space="preserve"><value>الدعم والمساعدة</value></data>
+  <data name="FooterContactUs" xml:space="preserve"><value>تواصل معنا</value></data>
+  <data name="FooterFaq" xml:space="preserve"><value>الأسئلة الشائعة</value></data>
+  <data name="FooterFollowUs" xml:space="preserve"><value>تابعنا على</value></data>
+  <data name="FooterAccessibility" xml:space="preserve"><value>أدوات سهولة الوصول</value></data>
+  <data name="FooterFontLarger" xml:space="preserve"><value>تكبير حجم الخط</value></data>
+  <data name="FooterFontSmaller" xml:space="preserve"><value>تصغير حجم الخط</value></data>
+  <data name="FooterSitemap" xml:space="preserve"><value>خارطة الموقع</value></data>
+  <data name="FooterBackToTop" xml:space="preserve"><value>العودة إلى الأعلى</value></data>
   <data name="OrganizationName" xml:space="preserve"><value>الهيئة السعودية للمواصفات والمقاييس والجودة</value></data>
 
   <!-- Home -->
@@ -39,10 +56,12 @@
   <data name="LoginInvalid" xml:space="preserve"><value>اسم المستخدم أو كلمة المرور غير صحيحة.</value></data>
   <data name="LoginNotRegistered" xml:space="preserve"><value>حسابك صحيح، لكن ليست لديك صلاحية استخدام هذا التطبيق. يرجى التواصل مع مسؤول النظام.</value></data>
   <data name="LoginUnavailable" xml:space="preserve"><value>خدمة الدليل غير متاحة حاليًا. يرجى المحاولة لاحقًا.</value></data>
+  <data name="UnauthorizedTitle" xml:space="preserve"><value>غير مصرح بالدخول</value></data>
+  <data name="UnauthorizedText" xml:space="preserve"><value>يجب تسجيل الدخول لفتح هذه الصفحة.</value></data>
 
   <!-- Requests -->
   <data name="RequestsTitle" xml:space="preserve"><value>طلبات فحص المركبات</value></data>
-  <data name="FilterStatus" xml:space="preserve"><value>الحالة</value></data>
+  <data name="FilterStatus" xml:space="preserve"><value>حالة الطلب</value></data>
   <data name="FilterBranch" xml:space="preserve"><value>الفرع</value></data>
   <data name="FilterAllBranches" xml:space="preserve"><value>جميع فروعي</value></data>
   <data name="FilterSearch" xml:space="preserve"><value>بحث (رقم الشهادة، رقم الهيكل، المستورد)</value></data>
@@ -50,7 +69,6 @@
   <data name="ViewOnlyAlert" xml:space="preserve"><value>يمكن لهذا المستخدم العرض فقط دون الاعتماد (ليس رئيسًا ولا مفوَّضًا).</value></data>
   <data name="ApproveSelected" xml:space="preserve"><value>اعتماد المحدد ({0})</value></data>
   <data name="RejectSelected" xml:space="preserve"><value>رفض المحدد ({0})</value></data>
-  <data name="NotesPlaceholder" xml:space="preserve"><value>ملاحظات (اختياري)</value></data>
   <data name="ColCertificate" xml:space="preserve"><value>الشهادة</value></data>
   <data name="ColVin" xml:space="preserve"><value>رقم الهيكل</value></data>
   <data name="ColImporter" xml:space="preserve"><value>المستورد</value></data>

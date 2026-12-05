@@ -14,7 +14,14 @@ public record RequestQuery(
     RequestState State = RequestState.Pending,
     int Page = 1,
     int PageSize = 10,
-    int? BranchId = null);
+    int? BranchId = null,
+    ResultStatus? Result = null,
+    RequestSort Sort = RequestSort.Default,
+    bool Descending = false,
+    bool BranchByArabicName = true);
+
+/// <summary>Columns the requests table can be sorted by. Default = newest first (overdue view: longest waiting first).</summary>
+public enum RequestSort { Default, Certificate, Vin, Importer, Branch, LabResult, Status }
 
 public record RequestRow(
     int Id,
@@ -87,6 +94,7 @@ public class RequestService(IDbContextFactory<AppDbContext> dbFactory, IOptions<
         // Optional narrowing; the authorization filter above still applies, so a
         // branch the user isn't authorized for simply returns nothing.
         if (q.BranchId is int bid) query = query.Where(r => r.BranchId == bid);
+        if (q.Result is ResultStatus res) query = query.Where(r => r.ResultStatus == res);
 
         query = q.State switch
         {
@@ -108,12 +116,7 @@ public class RequestService(IDbContextFactory<AppDbContext> dbFactory, IOptions<
         var page = Math.Max(1, q.Page);
         var size = Math.Clamp(q.PageSize, 1, 100);
 
-        // Overdue: longest-waiting first (most urgent). Everything else: newest first.
-        var ordered = q.State == RequestState.Overdue
-            ? query.OrderBy(r => r.CreatedUtc).ThenBy(r => r.Id)
-            : query.OrderByDescending(r => r.CreatedUtc).ThenByDescending(r => r.Id);
-
-        var items = await ordered
+        var items = await Order(query, q)
             .Skip((page - 1) * size).Take(size)
             .Select(r => new RequestRow(
                 r.Id, r.CertificateNo, r.ChassisNo, r.ImporterName, r.Branch!.NameAr, r.Branch!.NameEn,
@@ -125,6 +128,39 @@ public class RequestService(IDbContextFactory<AppDbContext> dbFactory, IOptions<
             .ToListAsync(ct);
 
         return new PagedResult<RequestRow>(items, total, page, size);
+    }
+
+    /// <summary>Applies the column sort chosen in the table header; Id is the final tie-breaker so paging is stable.</summary>
+    private static IOrderedQueryable<CarLabRequest> Order(IQueryable<CarLabRequest> query, RequestQuery q)
+    {
+        var desc = q.Descending;
+        IOrderedQueryable<CarLabRequest> By<TKey>(System.Linq.Expressions.Expression<Func<CarLabRequest, TKey>> key) =>
+            desc ? query.OrderByDescending(key) : query.OrderBy(key);
+
+        var ordered = q.Sort switch
+        {
+            RequestSort.Certificate => By(r => r.CertificateNo),
+            RequestSort.Vin => By(r => r.ChassisNo),
+            RequestSort.Importer => By(r => r.ImporterName),
+            RequestSort.Branch => q.BranchByArabicName
+                ? By(r => r.Branch!.NameAr)
+                : By(r => r.Branch!.NameEn ?? r.Branch!.NameAr),
+            RequestSort.LabResult => By(r => r.ResultStatus),
+            // Pending rows (no decision) first, then by latest decision; within that, by when it was decided
+            // (or, while pending, by when it arrived, i.e. waiting time).
+            RequestSort.Status => desc
+                ? query.OrderByDescending(r => r.Decisions.OrderByDescending(d => d.DecidedUtc).Select(d => (ApprovalDecisionType?)d.Decision).FirstOrDefault())
+                       .ThenByDescending(r => r.Decisions.Max(d => (DateTime?)d.DecidedUtc) ?? r.CreatedUtc)
+                : query.OrderBy(r => r.Decisions.OrderByDescending(d => d.DecidedUtc).Select(d => (ApprovalDecisionType?)d.Decision).FirstOrDefault())
+                       .ThenBy(r => r.Decisions.Max(d => (DateTime?)d.DecidedUtc) ?? r.CreatedUtc),
+            // No column chosen. Overdue: longest-waiting first (most urgent). Everything else: newest first.
+            _ => q.State == RequestState.Overdue
+                ? query.OrderBy(r => r.CreatedUtc)
+                : query.OrderByDescending(r => r.CreatedUtc)
+        };
+
+        var idDesc = q.Sort == RequestSort.Default ? q.State != RequestState.Overdue : desc;
+        return idDesc ? ordered.ThenByDescending(r => r.Id) : ordered.ThenBy(r => r.Id);
     }
 
     public async Task<DecisionResult> DecideAsync(int userId, IReadOnlyCollection<int> requestIds,
