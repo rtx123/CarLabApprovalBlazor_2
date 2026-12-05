@@ -5,7 +5,11 @@
 @using BlazorApp.Domain.Enums
 @using BlazorApp.Infrastructure.Services
 @using BlazorApp.Web.Components.Shared
+@using BlazorApp.Web.Logging
+@implements IDisposable
 @inject IStringLocalizer<SharedResource> L
+@inject IUserStatsService UserStatsSvc
+@inject OnlineUsersTracker Online
 @inject IDashboardService Dashboards
 @inject IAlertService Alerts
 @inject IRequestService RequestSvc
@@ -267,6 +271,148 @@ else
         </article>
     </section>
 
+    @* ================= Users (only for RoleNames.UserStatsAccess; data is not loaded for anyone else) ================= *@
+    @if (userStats is not null)
+    {
+        var onlineIds = online.Select(u => u.UserId).ToHashSet();
+        var decided = userStats.Decisions.Where(d => d.Total > 0).ToList();
+        var idle = userStats.Decisions.Where(d => d.Total == 0).ToList();
+        var maxTotal = Math.Max(1, userStats.Decisions.Max(d => (int?)d.Total) ?? 1);
+        var allDecisions = userStats.Approved + userStats.Rejected;
+
+        <section class="dga-card ux" aria-labelledby="ux-title">
+            <header class="ux-head">
+                <div>
+                    <h2 id="ux-title">@L["DashUsersTitle"]</h2>
+                    <p class="ux-sub">@string.Format(L["DashUsersScope"].Value, PeriodLabel(days))</p>
+                </div>
+                <span class="ux-restricted"><MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Small" />@L["DashUsersRestricted"]</span>
+            </header>
+
+            @* ---- three stat tiles ---- *@
+            <div class="ux-stats">
+                <div class="ux-stat">
+                    <div class="ux-stat-label"><MudIcon Icon="@Icons.Material.Filled.People" Size="Size.Small" />@L["DashUsersRegistered"]</div>
+                    <div class="ux-stat-value">@userStats.TotalUsers</div>
+                    <div class="dga-split ux-bar" role="img" aria-label="@string.Format(L["DashUsersActiveSplit"].Value, userStats.ActiveUsers, userStats.InactiveUsers)">
+                        <i class="dga-fill--ok" style="width:@Share(userStats.ActiveUsers, userStats.TotalUsers)%"></i>
+                        @if (userStats.InactiveUsers > 0) { <i class="ux-fill--muted" style="width:@Share(userStats.InactiveUsers, userStats.TotalUsers)%"></i> }
+                    </div>
+                    <div class="ux-legend">
+                        <span><i class="ux-sw dga-fill--ok"></i>@string.Format(L["DashUsersActiveN"].Value, userStats.ActiveUsers)</span>
+                        <span><i class="ux-sw ux-fill--muted"></i>@string.Format(L["DashUsersInactiveN"].Value, userStats.InactiveUsers)</span>
+                    </div>
+                </div>
+
+                <div class="ux-stat">
+                    <div class="ux-stat-label"><span class="logs-dot logs-dot--ok logs-dot--pulse"></span>@L["DashUsersOnline"]</div>
+                    <div class="ux-stat-value">@online.Count<small>@string.Format(L["DashUsersOnlineTabs"].Value, online.Sum(u => u.Tabs))</small></div>
+                    @if (online.Count == 0)
+                    {
+                        <div class="ux-legend">@L["DashUsersNobodyOnline"]</div>
+                    }
+                    else
+                    {
+                        <div class="ux-avatars">
+                            @foreach (var o in online.Take(6))
+                            {
+                                <span class="ux-avatar ux-avatar--online" title="@o.UserName">@Initials(o.UserName)</span>
+                            }
+                            @if (online.Count > 6) { <span class="ux-avatar ux-avatar--more">+@(online.Count - 6)</span> }
+                            <AuthorizeView Roles="@RoleNames.LogsAccess">
+                                <a class="ux-link" href="logs">@L["DashUsersOnlineDetails"]</a>
+                            </AuthorizeView>
+                        </div>
+                    }
+                </div>
+
+                <div class="ux-stat">
+                    <div class="ux-stat-label"><MudIcon Icon="@Icons.Material.Filled.TaskAlt" Size="Size.Small" />@L["DashUsersApprovals"]</div>
+                    <div class="ux-stat-value">@userStats.Approved<small>@L["DashUsersColRate"] <bdi dir="ltr">@RateText(userStats.Approved, allDecisions)</bdi></small></div>
+                    <div class="dga-split ux-bar" role="img" aria-label="@string.Format(L["DashUsersSplitAria"].Value, userStats.Approved, userStats.Rejected)">
+                        @if (allDecisions > 0)
+                        {
+                            <i class="dga-fill--ok" style="width:@Share(userStats.Approved, allDecisions)%"></i>
+                            @if (userStats.Rejected > 0) { <i class="dga-fill--bad" style="width:@Share(userStats.Rejected, allDecisions)%"></i> }
+                        }
+                    </div>
+                    <div class="ux-legend">
+                        <span><i class="ux-sw dga-fill--ok"></i>@string.Format(L["DashUsersApprovedN"].Value, userStats.Approved)</span>
+                        <span><i class="ux-sw dga-fill--bad"></i>@string.Format(L["DashUsersRejectedN"].Value, userStats.Rejected)</span>
+                        <span>@string.Format(L["DashUsersByN"].Value, decided.Count)</span>
+                    </div>
+                </div>
+            </div>
+
+            @* ---- decisions per user: ranked list, one thin approved / rejected bar per row on a shared scale ---- *@
+            <div class="ux-list-head">
+                <h3>@L["DashUsersPerUser"]</h3>
+                <div class="ux-legend">
+                    <span><i class="ux-sw dga-fill--ok"></i>@L["DashUsersColApproved"]</span>
+                    <span><i class="ux-sw dga-fill--bad"></i>@L["DashUsersColRejected"]</span>
+                    <span><span class="logs-dot logs-dot--ok"></span>@L["DashUsersOnline"]</span>
+                </div>
+            </div>
+
+            @if (decided.Count == 0)
+            {
+                <p class="dga-muted ux-empty">@L["DashUsersNoDecisions"]</p>
+            }
+            else
+            {
+                <div class="ux-row ux-row--head" aria-hidden="true">
+                    <span></span><span></span>
+                    <span>@L["UsersColName"]</span>
+                    <span>@L["DashUsersColDecisions"]</span>
+                    <span class="ux-num">@L["DashUsersColApproved"]</span>
+                    <span class="ux-num">@L["DashUsersColRate"]</span>
+                    <span class="ux-num">@L["DashUsersColLast"]</span>
+                </div>
+                <ol class="ux-list">
+                    @foreach (var (u, rank) in decided.Select((u, i) => (u, i + 1)))
+                    {
+                        <li class="ux-row">
+                            <span class="ux-rank @(rank <= 3 ? "is-top" : null)">@rank</span>
+                            <span class="ux-avatar @(onlineIds.Contains(u.UserId) ? "ux-avatar--online" : null)" aria-hidden="true">@Initials(u.UserName)</span>
+                            <span class="ux-who">
+                                <b>@u.UserName @if (!u.IsActive) { <span class="dga-chip dga-chip--mini">@L["UsersInactive"]</span> }</b>
+                                <small class="dga-ltr">@u.Email</small>
+                            </span>
+                            <span class="ux-track" title="@string.Format(L["DashUsersSplitAria"].Value, u.Approved, u.Rejected)"
+                                  role="img" aria-label="@string.Format(L["DashUsersSplitAria"].Value, u.Approved, u.Rejected)">
+                                <span class="ux-track-fill" style="width:@Share(u.Total, maxTotal)%">
+                                    @if (u.Approved > 0) { <i class="dga-fill--ok" style="flex-grow:@u.Approved"></i> }
+                                    @if (u.Rejected > 0) { <i class="dga-fill--bad" style="flex-grow:@u.Rejected"></i> }
+                                </span>
+                            </span>
+                            <span class="ux-figs">
+                                <b>@u.Approved</b>
+                                <small>@string.Format(L["DashUsersRejectedN"].Value, u.Rejected)</small>
+                            </span>
+                            <span class="ux-rate"><bdi dir="ltr">@RateText(u.Approved, u.Total)</bdi></span>
+                            <span class="ux-last" title="@(u.LastDecisionUtc?.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))">
+                                @DaysAgo(u.LastDecisionUtc)
+                            </span>
+                        </li>
+                    }
+                </ol>
+            }
+
+            @if (idle.Count > 0)
+            {
+                <div class="ux-idle">
+                    <span class="ux-idle-label">@string.Format(L["DashUsersIdle"].Value, idle.Count)</span>
+                    @foreach (var u in idle)
+                    {
+                        <span class="ux-idle-chip">
+                            <span class="ux-avatar ux-avatar--sm @(onlineIds.Contains(u.UserId) ? "ux-avatar--online" : null)" aria-hidden="true">@Initials(u.UserName)</span>@u.UserName
+                        </span>
+                    }
+                </div>
+            }
+        </section>
+    }
+
     @* ================= Glossary: how every figure is calculated ================= *@
     <details class="dga-gloss">
         <summary>
@@ -303,6 +449,11 @@ else
     private int userId, days = 30, branchId, resultFilter;   // resultFilter: 0 = all, 1 = conforming, 3 = non-conforming
     private bool loading;
 
+    // Users section: only loaded for RoleNames.UserStatsAccess
+    private bool canSeeUsers;
+    private UserStats? userStats;
+    private IReadOnlyList<OnlineUser> online = [];
+
     private static bool IsArabic => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
     private static string BranchName(string ar, string? en) => IsArabic || string.IsNullOrWhiteSpace(en) ? ar : en;
 
@@ -311,8 +462,38 @@ else
         var principal = (await AuthState.GetAuthenticationStateAsync()).User;
         _ = int.TryParse(principal.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out userId);
         if (userId != 0) branches = await RequestSvc.GetAuthorizedBranchesAsync(userId);
+        canSeeUsers = RoleNames.UserStatsAccess.Split(',').Any(principal.IsInRole);
+        if (canSeeUsers)
+        {
+            online = Online.Snapshot();
+            Online.Changed += OnOnlineChanged;
+        }
         await Load();
     }
+
+    private static string Initials(string? name)
+    {
+        var parts = (name ?? "?").Split([' ', '.', '-', '_', '&'], StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length == 0 ? "?" : string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+    }
+
+    private static string RateText(int part, int whole) =>
+        whole == 0 ? "—" : (100.0 * part / whole).ToString("0", CultureInfo.InvariantCulture) + "%";
+
+    /// <summary>Calendar days since the decision: today / yesterday / n days ago.</summary>
+    private string DaysAgo(DateTime? utc)
+    {
+        if (utc is not DateTime u) return "—";
+        var days = (DateTime.Today - u.ToLocalTime().Date).Days;
+        return days <= 0 ? L["DashUsersToday"].Value + " " + u.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture)
+            : days == 1 ? L["DashUsersYesterday"].Value
+            : days == 2 ? L["DashUsersTwoDaysAgo"].Value
+            : string.Format(L[days <= 10 ? "DashUsersDaysAgo" : "DashUsersDaysAgoMany"].Value, days);
+    }
+
+    private void OnOnlineChanged() => _ = InvokeAsync(() => { online = Online.Snapshot(); StateHasChanged(); });
+
+    public void Dispose() => Online.Changed -= OnOnlineChanged;
 
     private async Task Load()
     {
@@ -323,6 +504,9 @@ else
             data = await Dashboards.GetAsync(new DashboardQuery(userId, branchId == 0 ? null : branchId, days == 0 ? null : days,
                 resultFilter == 0 ? null : (ResultStatus)resultFilter));
             alerts = await Alerts.GetAsync(userId, maxItems: 0);
+            if (canSeeUsers)
+                userStats = await UserStatsSvc.GetAsync(days == 0 ? null : days, branchId == 0 ? null : branchId,
+                    resultFilter == 0 ? null : (ResultStatus)resultFilter);
         }
         finally { loading = false; }
     }

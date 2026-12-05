@@ -34,6 +34,9 @@ public interface IUserAdminService
 {
     Task<IReadOnlyList<UserListItem>> ListAsync(string? search, CancellationToken ct = default);
     Task<IReadOnlyList<Role>> GetRolesAsync(CancellationToken ct = default);
+
+    /// <summary>Registered users with any of these e-mails (case-insensitive), to flag AD search results already added.</summary>
+    Task<IReadOnlyList<UserListItem>> FindByEmailsAsync(IReadOnlyCollection<string> emails, CancellationToken ct = default);
     Task<IReadOnlyList<Branch>> GetBranchesAsync(CancellationToken ct = default);
 
     /// <summary>Adds or updates a user with their roles and authorized branches.
@@ -55,14 +58,22 @@ public class UserAdminService(IDbContextFactory<AppDbContext> dbFactory, ILogger
             var s = search.Trim();
             q = q.Where(u => u.UserName.Contains(s) || u.Email.Contains(s));
         }
-        return await q
-            .OrderByDescending(u => u.IsActive).ThenBy(u => u.UserName)
-            .Select(u => new UserListItem(u.Id, u.UserName, u.Email, u.IsActive,
-                u.BranchId, u.Branch!.NameAr, u.Branch.NameEn,
-                u.Roles.Select(r => r.RoleId).ToList(),
-                u.AuthorizedBranches.Select(b => b.BranchId).ToList()))
-            .ToListAsync(ct);
+        return await Project(q.OrderByDescending(u => u.IsActive).ThenBy(u => u.UserName)).ToListAsync(ct);
     }
+
+    public async Task<IReadOnlyList<UserListItem>> FindByEmailsAsync(IReadOnlyCollection<string> emails, CancellationToken ct = default)
+    {
+        var list = emails.Where(e => !string.IsNullOrWhiteSpace(e)).Select(e => e.Trim().ToLowerInvariant()).Distinct().ToList();
+        if (list.Count == 0) return [];
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        return await Project(db.Users.AsNoTracking().Where(u => list.Contains(u.Email))).ToListAsync(ct);
+    }
+
+    private static IQueryable<UserListItem> Project(IQueryable<AppUser> q) =>
+        q.Select(u => new UserListItem(u.Id, u.UserName, u.Email, u.IsActive,
+            u.BranchId, u.Branch!.NameAr, u.Branch.NameEn,
+            u.Roles.Select(r => r.RoleId).ToList(),
+            u.AuthorizedBranches.Select(b => b.BranchId).ToList()));
 
     public async Task<IReadOnlyList<Role>> GetRolesAsync(CancellationToken ct = default)
     {

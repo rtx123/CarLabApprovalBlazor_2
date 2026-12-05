@@ -1,0 +1,14 @@
+@* One label/value pair inside a <dl>; renders nothing when the value is empty. *@
+@if (!string.IsNullOrWhiteSpace(Value))
+{
+    <div class="emp-fact">
+        <dt>@Label</dt>
+        <dd dir="@(Ltr ? "ltr" : null)">@Value</dd>
+    </div>
+}
+
+@code {
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public bool Ltr { get; set; }
+}

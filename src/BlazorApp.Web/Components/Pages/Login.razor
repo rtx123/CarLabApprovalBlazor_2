@@ -5,6 +5,7 @@
 @using System.Security.Claims
 @using BlazorApp.Domain.Enums
 @using BlazorApp.Infrastructure.Auth
+@using BlazorApp.Web.Auth
 @using BlazorApp.Web.Logging
 @using Microsoft.AspNetCore.Authentication
 @using Microsoft.AspNetCore.Authentication.Cookies
@@ -82,17 +83,10 @@
         {
             case SignInStatus.Success:
                 var u = result.User!;
-                var claims = new List<Claim>
-                {
-                    new(ClaimTypes.NameIdentifier, u.Id.ToString()),
-                    new(ClaimTypes.Name, u.UserName),
-                    new(ClaimTypes.Email, u.Email)
-                };
-                // One claim per role (for display / [Authorize(Roles = ...)]); approvals are still re-checked against the DB.
-                claims.AddRange(u.Roles.Where(r => r.Role is not null).Select(r => new Claim(ClaimTypes.Role, r.Role!.Name)));
-                var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+                var principal = UserSessionCheck.CreatePrincipal(u.Id, u.UserName, u.Email,
+                    u.Roles.Where(r => r.Role is not null).Select(r => r.Role!.Name).Order());
                 await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
-                    new ClaimsPrincipal(identity), new AuthenticationProperties { IsPersistent = false });
+                    principal, new AuthenticationProperties { IsPersistent = false });
                 Activity.Log(HttpContext, ActivityType.SignIn, userName: u.UserName, userId: u.Id, email: u.Email);
                 HttpContext.Response.Cookies.Delete(ActivityLogger.LocationCookie);   // new session: location is asked again
                 Nav.NavigateTo(SafeReturnUrl(), forceLoad: true);

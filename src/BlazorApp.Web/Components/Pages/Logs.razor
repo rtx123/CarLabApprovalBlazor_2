@@ -6,7 +6,9 @@
 @using BlazorApp.Domain.Enums
 @using BlazorApp.Infrastructure.Services
 @using BlazorApp.Web.Components.Shared
+@using BlazorApp.Web.Logging
 @inject ILogQueryService LogQuery
+@inject OnlineUsersTracker Online
 @inject IJSRuntime JS
 @inject IStringLocalizer<SharedResource> L
 
@@ -30,9 +32,21 @@
                        DateFormat="yyyy-MM-dd" MinDate="fromDate" Adornment="Adornment.None" Editable="false" />
     </MudItem>
     <MudItem xs="12" md="3">
-        <MudTextField T="string" Label="@L["LogsUser"]" @bind-Value="user" Variant="Variant.Outlined" Margin="Margin.Dense"
-                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Person" Clearable="true"
-                      OnKeyUp="OnFilterKey" />
+        <MudSelect T="int" Label="@L["LogsUser"]" MultiSelection="true" SelectAll="true" SelectAllText="@L["LogsAllUsers"]"
+                   @bind-SelectedValues="selectedUsers" ToStringFunc="UserLabel" MultiSelectionTextFunc="UsersText"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" Placeholder="@L["LogsAllUsers"]"
+                   AdornmentIcon="@Icons.Material.Filled.People" MaxHeight="360"
+                   PopoverClass="logs-user-pop">
+            @foreach (var u in userOptions)
+            {
+                <MudSelectItem T="int" Value="u.Id">
+                    <span class="logs-user-opt">
+                        <span class="@(u.IsActive ? null : "logs-muted")">@u.UserName</span>
+                        <small class="logs-muted" dir="ltr">@u.Email</small>
+                    </span>
+                </MudSelectItem>
+            }
+        </MudSelect>
     </MudItem>
     <MudItem xs="12" md="3">
         <MudTextField T="string" Label="@L["LogsSearch"]" @bind-Value="search" Variant="Variant.Outlined" Margin="Margin.Dense"
@@ -233,6 +247,58 @@
             </PagerContent>
         </MudTable>
     </MudTabPanel>
+
+    @* ================= Online now (live) ================= *@
+    <MudTabPanel Text="@($"{L["LogsTabOnline"]} ({online.Count})")" Icon="@Icons.Material.Filled.Circle" IconColor="Color.Success">
+        <div class="logs-map-bar">
+            <span class="logs-legend"><span class="logs-dot logs-dot--ok logs-dot--pulse"></span>@L["LogsOnlineLive"]</span>
+            <span class="logs-map-summary">@string.Format(L["LogsOnlineSummary"].Value, online.Count, online.Sum(u => u.Tabs))</span>
+        </div>
+        <MudTable T="OnlineUser" Items="online" Hover="true" Dense="true" Elevation="1">
+            <HeaderContent>
+                <MudTh>@L["LogsColUser"]</MudTh>
+                <MudTh>@L["LogsOnlineCurrentPage"]</MudTh>
+                <MudTh>@L["LogsOnlineTabs"]</MudTh>
+                <MudTh>@L["LogsOnlineSince"]</MudTh>
+                <MudTh>@L["LogsOnlineLastActivity"]</MudTh>
+                <MudTh>@L["LogsColBrowser"]</MudTh>
+                <MudTh>@L["LogsColIp"]</MudTh>
+                <MudTh></MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="@L["LogsColUser"]">
+                    <span class="logs-dot logs-dot--ok"></span> @(context.UserName ?? $"#{context.UserId}")
+                    @if (!string.IsNullOrEmpty(context.Email) && context.Email != context.UserName)
+                    {
+                        <div class="logs-muted">@context.Email</div>
+                    }
+                </MudTd>
+                <MudTd DataLabel="@L["LogsOnlineCurrentPage"]" Class="logs-ltr">@string.Join(", ", context.Pages)</MudTd>
+                <MudTd DataLabel="@L["LogsOnlineTabs"]">@context.Tabs</MudTd>
+                <MudTd DataLabel="@L["LogsOnlineSince"]" Class="logs-nowrap">
+                    @Local(context.ConnectedUtc)
+                    <div class="logs-muted">@Ago(context.ConnectedUtc)</div>
+                </MudTd>
+                <MudTd DataLabel="@L["LogsOnlineLastActivity"]" Class="logs-nowrap">@Ago(context.LastActivityUtc)</MudTd>
+                <MudTd DataLabel="@L["LogsColBrowser"]">
+                    @if (clientInfo.TryGetValue(context.UserId, out var ci))
+                    {
+                        @ci.Browser
+                        <div class="logs-muted">@string.Join(" · ", new[] { ci.OperatingSystem, ci.DeviceType }.Where(x => !string.IsNullOrEmpty(x)))</div>
+                    }
+                </MudTd>
+                <MudTd DataLabel="@L["LogsColIp"]" Class="logs-ltr">@(clientInfo.TryGetValue(context.UserId, out var cip) ? cip.IpAddress : null)</MudTd>
+                <MudTd>
+                    <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.History"
+                               OnClick="() => ShowActivityAsync(context.UserId)">@L["LogsOnlineShowActivity"]</MudButton>
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Typo="Typo.body2">@L["LogsOnlineNone"]</MudText>
+            </NoRecordsContent>
+        </MudTable>
+        <MudText Typo="Typo.caption" Class="logs-muted mt-2 d-block">@L["LogsOnlineNote"]</MudText>
+    </MudTabPanel>
 </MudTabs>
 
 @code {
@@ -240,7 +306,9 @@
 
     private DateTime? fromDate = DateTime.Today.AddDays(-6);
     private DateTime? toDate = DateTime.Today;
-    private string? user, search, level;
+    private string? search, level;
+    private IReadOnlyList<LogUserOption> userOptions = [];
+    private IReadOnlyCollection<int> selectedUsers = [];
     private ActivityType? activityType;
     private int tab;
     private long? expandedLog;
@@ -258,7 +326,67 @@
     private LogFilter Filter => new(
         (fromDate ?? DateTime.Today.AddDays(-6)).Date.ToUniversalTime(),
         (toDate ?? DateTime.Today).Date.AddDays(1).ToUniversalTime(),
-        user, search);
+        selectedUsers.ToList(), search);
+
+    // ---- Online now: live list from the in-memory tracker; browser / IP from each user's latest activity row ----
+    private IReadOnlyList<OnlineUser> online = [];
+    private IReadOnlyDictionary<int, LastClientInfo> clientInfo = new Dictionary<int, LastClientInfo>();
+    private readonly CancellationTokenSource disposing = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        userOptions = await LogQuery.GetUserOptionsAsync();
+        await RefreshOnlineAsync();
+        Online.Changed += OnOnlineChanged;
+        _ = TickAsync();   // keeps the "x min ago" texts current
+    }
+
+    private void OnOnlineChanged() => _ = InvokeAsync(async () =>
+    {
+        if (disposing.IsCancellationRequested) return;
+        await RefreshOnlineAsync();
+        StateHasChanged();
+    });
+
+    private async Task RefreshOnlineAsync()
+    {
+        online = Online.Snapshot();
+        var ids = online.Select(u => u.UserId).ToHashSet();
+        if (ids.Any(id => !clientInfo.ContainsKey(id)))   // only someone new needs a database read
+            clientInfo = await LogQuery.GetLastClientInfoAsync(ids, disposing.Token);
+    }
+
+    private async Task TickAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(disposing.Token))
+                await InvokeAsync(() => { online = Online.Snapshot(); StateHasChanged(); });
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task ShowActivityAsync(int userId)
+    {
+        selectedUsers = [userId];
+        tab = 1;
+        await ApplyAsync();
+    }
+
+    private string Ago(DateTime utc)
+    {
+        var d = DateTime.UtcNow - utc;
+        return d.TotalMinutes < 1 ? L["LogsAgoNow"]
+            : d.TotalHours < 1 ? string.Format(L["LogsAgoMinutes"].Value, (int)d.TotalMinutes)
+            : string.Format(L["LogsAgoHours"].Value, (int)d.TotalHours, d.Minutes);
+    }
+
+    private string UserLabel(int id) => userOptions.FirstOrDefault(u => u.Id == id)?.UserName ?? $"#{id}";
+
+    /// <summary>Selected users in the closed box: the names when few, else a count.</summary>
+    private string UsersText(IReadOnlyList<string> names) =>
+        names.Count == 0 ? "" : names.Count <= 2 ? string.Join("، ", names) : string.Format(L["LogsUsersSelected"].Value, names.Count);
 
     private static string Local(DateTime utc) =>
         DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
@@ -378,6 +506,8 @@
 
     public async ValueTask DisposeAsync()
     {
+        Online.Changed -= OnOnlineChanged;
+        disposing.Cancel();
         if (mapModule is null) return;
         try
         {

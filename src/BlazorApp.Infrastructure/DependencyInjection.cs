@@ -19,15 +19,22 @@ public static class DependencyInjection
         services.AddScoped<IAlertService, AlertService>();
         services.AddScoped<ILogQueryService, LogQueryService>();
         services.AddScoped<IUserAdminService, UserAdminService>();
+        services.AddScoped<IUserStatsService, UserStatsService>();
         services.Configure<DashboardOptions>(config.GetSection(DashboardOptions.Section));
         services.AddScoped<BlazorApp.Infrastructure.Pdf.ICertificatePdfService, BlazorApp.Infrastructure.Pdf.CertificatePdfService>();
 
         services.Configure<AdOptions>(config.GetSection(AdOptions.Section));
         var mode = config.GetSection(AdOptions.Section).Get<AdOptions>()?.Mode ?? "Saso";
         if (string.Equals(mode, "Dev", StringComparison.OrdinalIgnoreCase))
+        {
             services.AddScoped<IAdAuthenticator, DevAdAuthenticator>();
+            services.AddScoped<IAdDirectory, DevAdDirectory>();
+        }
         else
+        {
             services.AddHttpClient<IAdAuthenticator, SasoAdAuthenticator>(c => c.Timeout = TimeSpan.FromSeconds(15));
+            services.AddHttpClient<IAdDirectory, SasoAdDirectory>(c => c.Timeout = TimeSpan.FromSeconds(15));
+        }
         services.AddScoped<ISignInService, SignInService>();
         return services;
     }

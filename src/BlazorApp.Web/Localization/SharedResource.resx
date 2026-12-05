@@ -218,7 +218,7 @@
   <data name="LogsSubtitle" xml:space="preserve"><value>System logs, user activity and where users signed in from.</value></data>
   <data name="LogsFrom" xml:space="preserve"><value>From</value></data>
   <data name="LogsTo" xml:space="preserve"><value>To</value></data>
-  <data name="LogsUser" xml:space="preserve"><value>User</value></data>
+  <data name="LogsUser" xml:space="preserve"><value>Users</value></data>
   <data name="LogsSearch" xml:space="preserve"><value>Search (message, page, IP, browser)</value></data>
   <data name="LogsApply" xml:space="preserve"><value>Apply</value></data>
   <data name="LogsTabMap" xml:space="preserve"><value>Users map</value></data>
@@ -281,8 +281,8 @@
   <data name="UsersCanApprove" xml:space="preserve"><value>can approve</value></data>
   <data name="UsersEmailHelp" xml:space="preserve"><value>Must match the user's Active Directory e-mail, used at sign-in.</value></data>
   <data name="UsersApprovalBranchesHelp" xml:space="preserve"><value>Branches whose requests this user may approve (for roles that can approve).</value></data>
-  <data name="UsersSaved" xml:space="preserve"><value>User saved. Changes apply the next time the user signs in.</value></data>
-  <data name="UsersSavedSelf" xml:space="preserve"><value>Saved. Sign out and in again for your own changes to apply.</value></data>
+  <data name="UsersSaved" xml:space="preserve"><value>User saved. Changes apply to the user within a minute, without signing in again.</value></data>
+  <data name="UsersSavedSelf" xml:space="preserve"><value>Saved. Your own changes apply within a minute.</value></data>
   <data name="UsersErrorRequired" xml:space="preserve"><value>User name, e-mail and home branch are required.</value></data>
   <data name="UsersErrorInvalidEmail" xml:space="preserve"><value>Enter a valid e-mail address.</value></data>
   <data name="UsersErrorEmailTaken" xml:space="preserve"><value>Another user already has this e-mail.</value></data>
@@ -292,4 +292,68 @@
   <data name="UsersErrorSelfLockout" xml:space="preserve"><value>You can't deactivate your own account or remove your own access to this page.</value></data>
   <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="UsersAdSearchTitle" xml:space="preserve"><value>Find the employee in Active Directory</value></data>
+  <data name="UsersAdSearchHelp" xml:space="preserve"><value>Search by AD user name (at least 2 characters), check their details, then choose them.</value></data>
+  <data name="UsersAdSearchLabel" xml:space="preserve"><value>AD user name</value></data>
+  <data name="UsersAdSearchButton" xml:space="preserve"><value>Search</value></data>
+  <data name="UsersAdNoResults" xml:space="preserve"><value>No employees found in Active Directory.</value></data>
+  <data name="UsersAdUnavailable" xml:space="preserve"><value>Active Directory can't be reached right now. Try again later.</value></data>
+  <data name="UsersAdAlreadyAdded" xml:space="preserve"><value>Already added</value></data>
+  <data name="UsersAdDisabled" xml:space="preserve"><value>Disabled in AD</value></data>
+  <data name="UsersAdNoEmail" xml:space="preserve"><value>No e-mail in AD</value></data>
+  <data name="UsersAdSelect" xml:space="preserve"><value>Choose</value></data>
+  <data name="UsersAdChange" xml:space="preserve"><value>Choose another employee</value></data>
+  <data name="UsersAdUserName" xml:space="preserve"><value>AD user name</value></data>
+  <data name="UsersAdJobTitle" xml:space="preserve"><value>Job title</value></data>
+  <data name="UsersAdDepartment" xml:space="preserve"><value>Department</value></data>
+  <data name="UsersAdBranch" xml:space="preserve"><value>AD branch</value></data>
+  <data name="UsersAdMobile" xml:space="preserve"><value>Mobile</value></data>
+  <data name="LogsAllUsers" xml:space="preserve"><value>All users</value></data>
+  <data name="LogsUsersSelected" xml:space="preserve"><value>{0} users selected</value></data>
+  <data name="LogsTabOnline" xml:space="preserve"><value>Online now</value></data>
+  <data name="LogsOnlineLive" xml:space="preserve"><value>Updates live</value></data>
+  <data name="LogsOnlineSummary" xml:space="preserve"><value>{0} users online · {1} open tabs</value></data>
+  <data name="LogsOnlineCurrentPage" xml:space="preserve"><value>Current page</value></data>
+  <data name="LogsOnlineTabs" xml:space="preserve"><value>Tabs</value></data>
+  <data name="LogsOnlineSince" xml:space="preserve"><value>Connected since</value></data>
+  <data name="LogsOnlineLastActivity" xml:space="preserve"><value>Last activity</value></data>
+  <data name="LogsOnlineShowActivity" xml:space="preserve"><value>Activity</value></data>
+  <data name="LogsOnlineNone" xml:space="preserve"><value>No signed-in users have the site open right now.</value></data>
+  <data name="LogsOnlineNote" xml:space="preserve"><value>Counts signed-in users with a page open on this server. Browser and IP come from the user's latest activity record.</value></data>
+  <data name="LogsAgoNow" xml:space="preserve"><value>just now</value></data>
+  <data name="LogsAgoMinutes" xml:space="preserve"><value>{0} min ago</value></data>
+  <data name="LogsAgoHours" xml:space="preserve"><value>{0} h {1} min ago</value></data>
+  <data name="DashUsersTitle" xml:space="preserve"><value>Users</value></data>
+  <data name="DashUsersRestricted" xml:space="preserve"><value>Visible to administrators only</value></data>
+  <data name="DashUsersRegistered" xml:space="preserve"><value>Registered users</value></data>
+  <data name="DashUsersActiveSplit" xml:space="preserve"><value>{0} active · {1} inactive</value></data>
+  <data name="DashUsersOnline" xml:space="preserve"><value>Online now</value></data>
+  <data name="DashUsersOnlineTabs" xml:space="preserve"><value>{0} open tabs</value></data>
+  <data name="DashUsersOnlineDetails" xml:space="preserve"><value>Details</value></data>
+  <data name="DashUsersApprovals" xml:space="preserve"><value>Approved requests</value></data>
+  <data name="DashUsersApprovalsFoot" xml:space="preserve"><value>{0} rejected · by {1} users</value></data>
+  <data name="DashUsersPerUser" xml:space="preserve"><value>Decisions per user</value></data>
+  <data name="DashUsersPerUserDesc" xml:space="preserve"><value>Approvals and rejections by each user for the period, branch and result chosen above. Approvers with no decisions are listed too.</value></data>
+  <data name="DashUsersColApproved" xml:space="preserve"><value>Approved</value></data>
+  <data name="DashUsersColRejected" xml:space="preserve"><value>Rejected</value></data>
+  <data name="DashUsersColTotal" xml:space="preserve"><value>Total</value></data>
+  <data name="DashUsersColLast" xml:space="preserve"><value>Last decision</value></data>
+  <data name="DashUsersScope" xml:space="preserve"><value>Decisions follow the filters above ({0}).</value></data>
+  <data name="DashUsersActiveN" xml:space="preserve"><value>{0} active</value></data>
+  <data name="DashUsersInactiveN" xml:space="preserve"><value>{0} inactive</value></data>
+  <data name="DashUsersNobodyOnline" xml:space="preserve"><value>Nobody is online right now.</value></data>
+  <data name="DashUsersRate" xml:space="preserve"><value>{0} approved</value></data>
+  <data name="DashUsersSplitAria" xml:space="preserve"><value>{0} approved, {1} rejected</value></data>
+  <data name="DashUsersApprovedN" xml:space="preserve"><value>{0} approved</value></data>
+  <data name="DashUsersRejectedN" xml:space="preserve"><value>{0} rejected</value></data>
+  <data name="DashUsersByN" xml:space="preserve"><value>by {0} users</value></data>
+  <data name="DashUsersNoDecisions" xml:space="preserve"><value>No decisions in this period.</value></data>
+  <data name="DashUsersIdle" xml:space="preserve"><value>Approvers with no decisions ({0}):</value></data>
+  <data name="DashUsersToday" xml:space="preserve"><value>Today</value></data>
+  <data name="DashUsersYesterday" xml:space="preserve"><value>Yesterday</value></data>
+  <data name="DashUsersDaysAgo" xml:space="preserve"><value>{0} days ago</value></data>
+  <data name="DashUsersColDecisions" xml:space="preserve"><value>Approved and rejected</value></data>
+  <data name="DashUsersColRate" xml:space="preserve"><value>Approval rate</value></data>
+  <data name="DashUsersTwoDaysAgo" xml:space="preserve"><value>2 days ago</value></data>
+  <data name="DashUsersDaysAgoMany" xml:space="preserve"><value>{0} days ago</value></data>
 </root>

@@ -1,0 +1,45 @@
+@using BlazorApp.Infrastructure.Auth
+@inject IStringLocalizer<SharedResource> L
+
+@* An Active Directory employee as shown on the users page before adding them. *@
+<div class="emp">
+    @if (Employee.Picture is { Length: > 0 } pic)
+    {
+        <img class="emp-pic" src="@($"data:image/jpeg;base64,{Convert.ToBase64String(pic)}")" alt="" />
+    }
+    else
+    {
+        <span class="emp-pic emp-pic--initials" aria-hidden="true">@Initials</span>
+    }
+    <div class="emp-body">
+        <div class="emp-name">
+            <strong>@(Employee.DisplayName ?? Employee.UserName)</strong>
+            @if (!string.IsNullOrWhiteSpace(Employee.ArabicName) && Employee.ArabicName != Employee.DisplayName)
+            {
+                <span class="emp-ar">@Employee.ArabicName</span>
+            }
+        </div>
+        <dl class="emp-facts">
+            <Fact Label="@L["UsersAdUserName"]" Value="@Employee.UserName" Ltr="true" />
+            <Fact Label="@L["UsersColEmail"]" Value="@Employee.Email" Ltr="true" />
+            <Fact Label="@L["UsersAdJobTitle"]" Value="@Employee.JobTitle" />
+            <Fact Label="@L["UsersAdDepartment"]" Value="@Employee.Department" />
+            <Fact Label="@L["UsersAdBranch"]" Value="@Employee.Branch" />
+            <Fact Label="@L["UsersAdMobile"]" Value="@Employee.MobileNo" Ltr="true" />
+        </dl>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public AdEmployee Employee { get; set; } = default!;
+
+    private string Initials
+    {
+        get
+        {
+            var name = (Employee.DisplayName ?? Employee.UserName ?? "?").Trim();
+            var parts = name.Split([' ', '.', '_', '-'], StringSplitOptions.RemoveEmptyEntries);
+            return string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+        }
+    }
+}

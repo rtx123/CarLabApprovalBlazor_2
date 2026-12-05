@@ -21,7 +21,7 @@ public class SasoAdAuthenticator(HttpClient http, IOptions<AdOptions> options, I
 
         try
         {
-            var token = await GetTokenAsync(o, ct);
+            var token = await GetServiceTokenAsync(http, o, logger, ct);
 
             using var req = new HttpRequestMessage(HttpMethod.Post, new Uri(new Uri(o.AdBaseUrl), "/ActiveDirectory/IsAuthenticated"))
             {
@@ -51,7 +51,8 @@ public class SasoAdAuthenticator(HttpClient http, IOptions<AdOptions> options, I
         }
     }
 
-    private async Task<string> GetTokenAsync(AdOptions o, CancellationToken ct)
+    /// <summary>Gets a service token for the SASO API (shared with <see cref="SasoAdDirectory"/>).</summary>
+    internal static async Task<string> GetServiceTokenAsync(HttpClient http, AdOptions o, ILogger logger, CancellationToken ct)
     {
         using var res = await http.PostAsJsonAsync(new Uri(new Uri(o.TokenBaseUrl), "/Users/Authenticate"),
             new Credentials(o.ServiceUserName!, o.ServicePassword!), ct);

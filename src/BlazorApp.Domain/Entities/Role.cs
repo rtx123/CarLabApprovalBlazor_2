@@ -34,4 +34,10 @@ public static class RoleNames
 
     /// <summary>Roles that may open the users page.</summary>
     public const string UsersAccess = GeneralSupervisor + "," + UserAdmin;
+
+    /// <summary>Sees the users section of the dashboard (user counts, online now, decisions per user); no approval rights.</summary>
+    public const string UserStatsViewer = "UserStatsViewer";
+
+    /// <summary>Roles that see the users section of the dashboard.</summary>
+    public const string UserStatsAccess = GeneralSupervisor + "," + UserStatsViewer;
 }

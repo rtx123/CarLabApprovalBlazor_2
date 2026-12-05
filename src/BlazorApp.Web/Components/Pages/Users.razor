@@ -3,8 +3,12 @@
 @using System.Globalization
 @using System.Security.Claims
 @using BlazorApp.Domain.Entities
+@using BlazorApp.Infrastructure.Auth
+@using BlazorApp.Web.Components.Shared
 @using BlazorApp.Infrastructure.Services
 @inject IUserAdminService UserAdmin
+@inject IAdDirectory Directory
+@inject ILogger<Users> Log
 @inject AuthenticationStateProvider AuthState
 @inject ISnackbar Snackbar
 @inject IStringLocalizer<SharedResource> L
@@ -77,7 +81,77 @@
         {
             <MudAlert Severity="Severity.Error" Dense="true" Class="mb-3">@error</MudAlert>
         }
-        <MudGrid Spacing="2">
+        @if (form.Id == 0)
+        {
+            @* ---- Step 1 of adding: find the employee in Active Directory ---- *@
+            <MudText Typo="Typo.subtitle2">@L["UsersAdSearchTitle"]</MudText>
+            <MudText Typo="Typo.caption" Class="users-hint">@L["UsersAdSearchHelp"]</MudText>
+            <div class="users-ad-search">
+                <MudTextField T="string" @bind-Value="adQuery" Label="@L["UsersAdSearchLabel"]" Variant="Variant.Outlined"
+                              Margin="Margin.Dense" Immediate="true" OnKeyUp="OnAdKey" Disabled="adSearching"
+                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.PersonSearch" />
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="SearchAdAsync"
+                           Disabled="@(adSearching || (adQuery?.Trim().Length ?? 0) < 2)"
+                           StartIcon="@Icons.Material.Filled.Search">@L["UsersAdSearchButton"]</MudButton>
+            </div>
+            @if (adSearching)
+            {
+                <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-2" />
+            }
+            @if (adError is not null)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true" Class="my-2">@adError</MudAlert>
+            }
+            @if (adResults is { Count: 0 } && !adSearching && adError is null)
+            {
+                <MudText Typo="Typo.body2" Class="my-2">@L["UsersAdNoResults"]</MudText>
+            }
+            @if (adResults is { Count: > 0 } && selected is null)
+            {
+                <div class="users-ad-results">
+                    @foreach (var r in adResults)
+                    {
+                        <div class="users-ad-card">
+                            <EmployeeSummary Employee="r.Employee" />
+                            <div class="users-ad-card-actions">
+                                @if (r.Existing is { } ex)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Info">@L["UsersAdAlreadyAdded"]</MudChip>
+                                    <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => OpenEdit(ex)">@L["UsersEdit"]</MudButton>
+                                }
+                                else if (r.Employee.IsActive == false)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Default">@L["UsersAdDisabled"]</MudChip>
+                                }
+                                else if (string.IsNullOrWhiteSpace(r.Employee.Email))
+                                {
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Default">@L["UsersAdNoEmail"]</MudChip>
+                                }
+                                else
+                                {
+                                    <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary"
+                                               StartIcon="@Icons.Material.Filled.Check" OnClick="() => Select(r.Employee)">@L["UsersAdSelect"]</MudButton>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            @if (selected is not null)
+            {
+                <div class="users-ad-card users-ad-card--selected">
+                    <EmployeeSummary Employee="selected" />
+                    <div class="users-ad-card-actions">
+                        <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="ClearSelection"
+                                   StartIcon="@Icons.Material.Filled.SwapHoriz">@L["UsersAdChange"]</MudButton>
+                    </div>
+                </div>
+            }
+        }
+
+        @if (form.Id != 0 || selected is not null)
+        {
+        <MudGrid Spacing="2" Class="mt-1">
             <MudItem xs="12" md="6">
                 <MudTextField T="string" Label="@L["UsersColName"]" @bind-Value="form.UserName" Variant="Variant.Outlined"
                               Margin="Margin.Dense" Required="true" MaxLength="250" />
@@ -85,7 +159,7 @@
             <MudItem xs="12" md="6">
                 <MudTextField T="string" Label="@L["UsersColEmail"]" @bind-Value="form.Email" Variant="Variant.Outlined"
                               Margin="Margin.Dense" Required="true" MaxLength="256" InputType="InputType.Email"
-                              HelperText="@L["UsersEmailHelp"]" />
+                              HelperText="@L["UsersEmailHelp"]" ReadOnly="@(form.Id == 0)" />
             </MudItem>
             <MudItem xs="12" md="6">
                 <MudSelect T="int" Label="@L["UsersColBranch"]" @bind-Value="form.BranchId" Variant="Variant.Outlined"
@@ -129,10 +203,11 @@
                 </div>
             </MudItem>
         </MudGrid>
+        }
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="() => dialogOpen = false" Disabled="saving">@L["Cancel"]</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving"
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="@(saving || (form.Id == 0 && selected is null))"
                    StartIcon="@Icons.Material.Filled.Save">@L["Save"]</MudButton>
     </DialogActions>
 </MudDialog>
@@ -149,6 +224,14 @@
     private string? error;
     private UserEditModel form = new();
     private readonly DialogOptions dialogOptions = new() { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseOnEscapeKey = true };
+
+    // Active Directory search (add mode only)
+    private record AdResult(AdEmployee Employee, UserListItem? Existing);
+    private string? adQuery;
+    private bool adSearching;
+    private string? adError;
+    private IReadOnlyList<AdResult>? adResults;
+    private AdEmployee? selected;
 
     private static bool IsArabic => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
     private static string Name(string ar, string? en) => IsArabic || string.IsNullOrWhiteSpace(en) ? ar : en;
@@ -168,8 +251,65 @@
     {
         form = new UserEditModel { BranchId = branches.FirstOrDefault()?.Id ?? 0 };
         error = null;
+        adQuery = null; adResults = null; adError = null; selected = null;
         dialogOpen = true;
     }
+
+    private async Task OnAdKey(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or "NumpadEnter") await SearchAdAsync();
+    }
+
+    private async Task SearchAdAsync()
+    {
+        var q = adQuery?.Trim() ?? "";
+        if (q.Length < 2 || adSearching) return;
+        if (selected is not null) ClearSelection();   // a new search starts the choice over
+        adSearching = true; adError = null; adResults = null;
+        try
+        {
+            var found = await Directory.SearchAsync(q);
+            var existing = await UserAdmin.FindByEmailsAsync(found.Select(f => f.Email ?? "").ToList());
+            adResults = found
+                .Select(f => new AdResult(f, existing.FirstOrDefault(u => string.Equals(u.Email, f.Email?.Trim(), StringComparison.OrdinalIgnoreCase))))
+                .ToList();
+        }
+        catch (AdServiceException ex)
+        {
+            Log.LogError(ex, "Active Directory search failed on the users page");
+            adError = L["UsersAdUnavailable"];
+        }
+        finally
+        {
+            adSearching = false;
+        }
+    }
+
+    private void Select(AdEmployee e)
+    {
+        selected = e;
+        error = null;
+        form.UserName = FirstText(e.DisplayName, e.ArabicName, e.UserName) ?? "";
+        form.Email = e.Email!.Trim().ToLowerInvariant();
+        if (MatchBranch(e.Branch) is { } b) form.BranchId = b.Id;
+    }
+
+    private void ClearSelection()
+    {
+        selected = null;
+        form.UserName = form.Email = "";
+    }
+
+    /// <summary>The AD branch is free text; preselect the app branch whose Arabic or English name it mentions.</summary>
+    private Branch? MatchBranch(string? adBranch)
+    {
+        if (string.IsNullOrWhiteSpace(adBranch)) return null;
+        return branches.FirstOrDefault(b =>
+            adBranch.Contains(b.NameAr, StringComparison.OrdinalIgnoreCase)
+            || (!string.IsNullOrWhiteSpace(b.NameEn) && adBranch.Contains(b.NameEn, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    private static string? FirstText(params string?[] values) => values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))?.Trim();
 
     private void OpenEdit(UserListItem u)
     {

@@ -218,7 +218,7 @@
   <data name="LogsSubtitle" xml:space="preserve"><value>سجلات النظام ونشاط المستخدمين ومواقع دخولهم.</value></data>
   <data name="LogsFrom" xml:space="preserve"><value>من</value></data>
   <data name="LogsTo" xml:space="preserve"><value>إلى</value></data>
-  <data name="LogsUser" xml:space="preserve"><value>المستخدم</value></data>
+  <data name="LogsUser" xml:space="preserve"><value>المستخدمون</value></data>
   <data name="LogsSearch" xml:space="preserve"><value>بحث (الرسالة، الصفحة، IP، المتصفح)</value></data>
   <data name="LogsApply" xml:space="preserve"><value>تطبيق</value></data>
   <data name="LogsTabMap" xml:space="preserve"><value>خريطة المستخدمين</value></data>
@@ -281,8 +281,8 @@
   <data name="UsersCanApprove" xml:space="preserve"><value>يملك الاعتماد</value></data>
   <data name="UsersEmailHelp" xml:space="preserve"><value>يجب أن يطابق بريد المستخدم في Active Directory المستخدم عند الدخول.</value></data>
   <data name="UsersApprovalBranchesHelp" xml:space="preserve"><value>الفروع التي يستطيع المستخدم اعتماد طلباتها (للأدوار التي تملك الاعتماد).</value></data>
-  <data name="UsersSaved" xml:space="preserve"><value>تم حفظ المستخدم. تُطبَّق التغييرات عند دخوله القادم.</value></data>
-  <data name="UsersSavedSelf" xml:space="preserve"><value>تم الحفظ. سجّل الخروج ثم الدخول لتطبيق التغييرات على حسابك.</value></data>
+  <data name="UsersSaved" xml:space="preserve"><value>تم حفظ المستخدم. تُطبَّق التغييرات عليه خلال دقيقة دون إعادة الدخول.</value></data>
+  <data name="UsersSavedSelf" xml:space="preserve"><value>تم الحفظ. تُطبَّق التغييرات على حسابك خلال دقيقة.</value></data>
   <data name="UsersErrorRequired" xml:space="preserve"><value>اسم المستخدم والبريد الإلكتروني والفرع الأساسي حقول مطلوبة.</value></data>
   <data name="UsersErrorInvalidEmail" xml:space="preserve"><value>أدخل بريدًا إلكترونيًا صحيحًا.</value></data>
   <data name="UsersErrorEmailTaken" xml:space="preserve"><value>هذا البريد مستخدم لمستخدم آخر.</value></data>
@@ -292,4 +292,68 @@
   <data name="UsersErrorSelfLockout" xml:space="preserve"><value>لا يمكنك إيقاف حسابك أو إزالة صلاحيتك لهذه الصفحة.</value></data>
   <data name="Cancel" xml:space="preserve"><value>إلغاء</value></data>
   <data name="Save" xml:space="preserve"><value>حفظ</value></data>
+  <data name="UsersAdSearchTitle" xml:space="preserve"><value>ابحث عن الموظف في Active Directory</value></data>
+  <data name="UsersAdSearchHelp" xml:space="preserve"><value>ابحث باسم المستخدم في AD (حرفان على الأقل)، وتحقق من بياناته ثم اختره.</value></data>
+  <data name="UsersAdSearchLabel" xml:space="preserve"><value>اسم المستخدم في AD</value></data>
+  <data name="UsersAdSearchButton" xml:space="preserve"><value>بحث</value></data>
+  <data name="UsersAdNoResults" xml:space="preserve"><value>لم يُعثر على موظفين في Active Directory.</value></data>
+  <data name="UsersAdUnavailable" xml:space="preserve"><value>تعذّر الوصول إلى Active Directory حاليًا. حاول لاحقًا.</value></data>
+  <data name="UsersAdAlreadyAdded" xml:space="preserve"><value>مضاف مسبقًا</value></data>
+  <data name="UsersAdDisabled" xml:space="preserve"><value>معطّل في AD</value></data>
+  <data name="UsersAdNoEmail" xml:space="preserve"><value>لا يوجد بريد في AD</value></data>
+  <data name="UsersAdSelect" xml:space="preserve"><value>اختيار</value></data>
+  <data name="UsersAdChange" xml:space="preserve"><value>اختيار موظف آخر</value></data>
+  <data name="UsersAdUserName" xml:space="preserve"><value>اسم المستخدم في AD</value></data>
+  <data name="UsersAdJobTitle" xml:space="preserve"><value>المسمى الوظيفي</value></data>
+  <data name="UsersAdDepartment" xml:space="preserve"><value>الإدارة</value></data>
+  <data name="UsersAdBranch" xml:space="preserve"><value>الفرع في AD</value></data>
+  <data name="UsersAdMobile" xml:space="preserve"><value>الجوال</value></data>
+  <data name="LogsAllUsers" xml:space="preserve"><value>جميع المستخدمين</value></data>
+  <data name="LogsUsersSelected" xml:space="preserve"><value>{0} مستخدمين محددين</value></data>
+  <data name="LogsTabOnline" xml:space="preserve"><value>المتواجدون الآن</value></data>
+  <data name="LogsOnlineLive" xml:space="preserve"><value>تحديث مباشر</value></data>
+  <data name="LogsOnlineSummary" xml:space="preserve"><value>{0} مستخدم متواجد · {1} نافذة مفتوحة</value></data>
+  <data name="LogsOnlineCurrentPage" xml:space="preserve"><value>الصفحة الحالية</value></data>
+  <data name="LogsOnlineTabs" xml:space="preserve"><value>النوافذ</value></data>
+  <data name="LogsOnlineSince" xml:space="preserve"><value>متصل منذ</value></data>
+  <data name="LogsOnlineLastActivity" xml:space="preserve"><value>آخر نشاط</value></data>
+  <data name="LogsOnlineShowActivity" xml:space="preserve"><value>النشاط</value></data>
+  <data name="LogsOnlineNone" xml:space="preserve"><value>لا يوجد مستخدمون مسجّلون متواجدون على الموقع حاليًا.</value></data>
+  <data name="LogsOnlineNote" xml:space="preserve"><value>يشمل المستخدمين المسجّلين الذين لديهم صفحة مفتوحة على هذا الخادم. المتصفح وعنوان IP من آخر سجل نشاط للمستخدم.</value></data>
+  <data name="LogsAgoNow" xml:space="preserve"><value>الآن</value></data>
+  <data name="LogsAgoMinutes" xml:space="preserve"><value>منذ {0} د</value></data>
+  <data name="LogsAgoHours" xml:space="preserve"><value>منذ {0} س {1} د</value></data>
+  <data name="DashUsersTitle" xml:space="preserve"><value>المستخدمون</value></data>
+  <data name="DashUsersRestricted" xml:space="preserve"><value>يظهر للمسؤولين فقط</value></data>
+  <data name="DashUsersRegistered" xml:space="preserve"><value>المستخدمون المسجلون</value></data>
+  <data name="DashUsersActiveSplit" xml:space="preserve"><value>{0} نشط · {1} موقوف</value></data>
+  <data name="DashUsersOnline" xml:space="preserve"><value>المتواجدون الآن</value></data>
+  <data name="DashUsersOnlineTabs" xml:space="preserve"><value>{0} نافذة مفتوحة</value></data>
+  <data name="DashUsersOnlineDetails" xml:space="preserve"><value>التفاصيل</value></data>
+  <data name="DashUsersApprovals" xml:space="preserve"><value>الطلبات المعتمدة</value></data>
+  <data name="DashUsersApprovalsFoot" xml:space="preserve"><value>{0} مرفوض · بواسطة {1} مستخدم</value></data>
+  <data name="DashUsersPerUser" xml:space="preserve"><value>القرارات لكل مستخدم</value></data>
+  <data name="DashUsersPerUserDesc" xml:space="preserve"><value>عدد الطلبات التي اعتمدها أو رفضها كل مستخدم حسب الفترة والفرع ونتيجة الفحص المختارة أعلاه. يظهر أيضًا المعتمدون الذين لم يتخذوا أي قرار.</value></data>
+  <data name="DashUsersColApproved" xml:space="preserve"><value>المعتمدة</value></data>
+  <data name="DashUsersColRejected" xml:space="preserve"><value>المرفوضة</value></data>
+  <data name="DashUsersColTotal" xml:space="preserve"><value>الإجمالي</value></data>
+  <data name="DashUsersColLast" xml:space="preserve"><value>آخر قرار</value></data>
+  <data name="DashUsersScope" xml:space="preserve"><value>القرارات حسب الفلاتر أعلاه ({0}).</value></data>
+  <data name="DashUsersActiveN" xml:space="preserve"><value>{0} نشط</value></data>
+  <data name="DashUsersInactiveN" xml:space="preserve"><value>{0} موقوف</value></data>
+  <data name="DashUsersNobodyOnline" xml:space="preserve"><value>لا يوجد أحد متواجد حاليًا.</value></data>
+  <data name="DashUsersRate" xml:space="preserve"><value>نسبة الاعتماد {0}</value></data>
+  <data name="DashUsersSplitAria" xml:space="preserve"><value>{0} معتمدة، {1} مرفوضة</value></data>
+  <data name="DashUsersApprovedN" xml:space="preserve"><value>{0} معتمدة</value></data>
+  <data name="DashUsersRejectedN" xml:space="preserve"><value>{0} مرفوضة</value></data>
+  <data name="DashUsersByN" xml:space="preserve"><value>بواسطة {0} مستخدمين</value></data>
+  <data name="DashUsersNoDecisions" xml:space="preserve"><value>لا توجد قرارات في هذه الفترة.</value></data>
+  <data name="DashUsersIdle" xml:space="preserve"><value>معتمدون بلا قرارات ({0}):</value></data>
+  <data name="DashUsersToday" xml:space="preserve"><value>اليوم</value></data>
+  <data name="DashUsersYesterday" xml:space="preserve"><value>أمس</value></data>
+  <data name="DashUsersDaysAgo" xml:space="preserve"><value>منذ {0} أيام</value></data>
+  <data name="DashUsersColDecisions" xml:space="preserve"><value>المعتمدة والمرفوضة</value></data>
+  <data name="DashUsersColRate" xml:space="preserve"><value>نسبة الاعتماد</value></data>
+  <data name="DashUsersTwoDaysAgo" xml:space="preserve"><value>منذ يومين</value></data>
+  <data name="DashUsersDaysAgoMany" xml:space="preserve"><value>منذ {0} يومًا</value></data>
 </root>

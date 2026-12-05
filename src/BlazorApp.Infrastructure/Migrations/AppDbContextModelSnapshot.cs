@@ -1048,6 +1048,14 @@ namespace BlazorApp.Infrastructure.Migrations
                             Name = "UserAdmin",
                             NameAr = "مدير المستخدمين والصلاحيات",
                             NameEn = "User Administrator"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            CanApprove = false,
+                            Name = "UserStatsViewer",
+                            NameAr = "عارض إحصائيات المستخدمين",
+                            NameEn = "User Statistics Viewer"
                         });
                 });
 

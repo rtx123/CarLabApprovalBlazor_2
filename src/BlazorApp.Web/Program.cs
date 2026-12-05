@@ -1,3 +1,4 @@
+using BlazorApp.Web.Auth;
 using BlazorApp.Infrastructure;
 using System.Security.Claims;
 using BlazorApp.Infrastructure.Pdf;
@@ -31,6 +32,8 @@ builder.Services.AddSingleton<IActivityLogger, ActivityLogger>();
 builder.Logging.Services.AddSingleton<ILoggerProvider, DatabaseLoggerProvider>();
 // Tags log entries written inside interactive circuits with the signed-in user.
 builder.Services.AddScoped<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler, UserLogCircuitHandler>();
+builder.Services.AddSingleton<OnlineUsersTracker>();
+builder.Services.AddScoped<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler, OnlineUsersCircuitHandler>();
 builder.Services.AddMudServices(config =>
 {
     // DGA Notification Toast: bottom-end (keeps the header actions clear), outlined card with a coloured accent edge (styled in app.css).
@@ -52,6 +55,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         o.ExpireTimeSpan = TimeSpan.FromMinutes(30);
         o.SlidingExpiration = true;
+        // Deactivated / deleted users lose their session; role changes apply without signing in again.
+        o.Events.OnValidatePrincipal = UserSessionCheck.ValidatePrincipalAsync;
         // A signed-out user who follows a link inside the app (Referer = this site) to a protected page lands on
         // the login page with ?denied=true, which shows an "unauthorized - sign in" message. Opening the site
         // directly (no Referer) shows the plain sign-in form.
@@ -73,6 +78,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     });
 builder.Services.AddAuthorization();
 builder.Services.AddCascadingAuthenticationState();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<UserSessionCheck>();
+builder.Services.AddScoped<Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider, UserRevalidatingAuthStateProvider>();
 
 // Bilingual UI: Arabic (default) and English. Culture comes from a cookie, then the browser's Accept-Language.
 builder.Services.AddLocalization();

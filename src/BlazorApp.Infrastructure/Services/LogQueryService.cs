@@ -4,8 +4,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BlazorApp.Infrastructure.Services;
 
-/// <summary>Shared filter of the logs page. Times are UTC; To is exclusive.</summary>
-public record LogFilter(DateTime FromUtc, DateTime ToUtc, string? User = null, string? Search = null);
+/// <summary>Shared filter of the logs page. Times are UTC; To is exclusive. Empty / null UserIds = all users.</summary>
+public record LogFilter(DateTime FromUtc, DateTime ToUtc, IReadOnlyCollection<int>? UserIds = null, string? Search = null);
+
+/// <summary>Browser and network of a user's most recent activity row (for the "online now" list).</summary>
+public record LastClientInfo(int UserId, string? Browser, string? OperatingSystem, string? DeviceType, string? IpAddress);
+
+/// <summary>An entry of the logs page's user filter.</summary>
+public record LogUserOption(int Id, string UserName, string Email, bool IsActive);
 
 /// <summary>A user's latest known location in the period, with how many errors they had in it.</summary>
 public record UserLocationPoint(
@@ -21,6 +27,8 @@ public interface ILogQueryService
     Task<PagedResult<ActivityLog>> SearchActivityAsync(LogFilter f, ActivityType? type, int page, int pageSize, CancellationToken ct = default);
     Task<PagedResult<AppLog>> SearchAppLogsAsync(LogFilter f, string? level, int page, int pageSize, CancellationToken ct = default);
     Task<UserLocationMap> GetUserLocationsAsync(LogFilter f, CancellationToken ct = default);
+    Task<IReadOnlyList<LogUserOption>> GetUserOptionsAsync(CancellationToken ct = default);
+    Task<IReadOnlyDictionary<int, LastClientInfo>> GetLastClientInfoAsync(IReadOnlyCollection<int> userIds, CancellationToken ct = default);
 }
 
 public class LogQueryService(IDbContextFactory<AppDbContext> dbFactory) : ILogQueryService
@@ -34,7 +42,7 @@ public class LogQueryService(IDbContextFactory<AppDbContext> dbFactory) : ILogQu
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var q = db.ActivityLogs.AsNoTracking().Where(a => a.TimestampUtc >= f.FromUtc && a.TimestampUtc < f.ToUtc);
         if (type is ActivityType t) q = q.Where(a => a.Type == t);
-        if (Text(f.User) is { } u) q = q.Where(a => (a.UserName != null && a.UserName.Contains(u)) || (a.Email != null && a.Email.Contains(u)));
+        if (f.UserIds is { Count: > 0 } ids) q = q.Where(a => a.UserId != null && ids.Contains(a.UserId.Value));
         if (Text(f.Search) is { } s)
             q = q.Where(a => (a.Path != null && a.Path.Contains(s)) || (a.IpAddress != null && a.IpAddress.Contains(s))
                              || (a.Browser != null && a.Browser.Contains(s)) || (a.Details != null && a.Details.Contains(s)));
@@ -47,7 +55,7 @@ public class LogQueryService(IDbContextFactory<AppDbContext> dbFactory) : ILogQu
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var q = db.AppLogs.AsNoTracking().Where(l => l.TimestampUtc >= f.FromUtc && l.TimestampUtc < f.ToUtc);
         if (!string.IsNullOrEmpty(level)) q = q.Where(l => l.Level == level);
-        if (Text(f.User) is { } u) q = q.Where(l => l.UserName != null && l.UserName.Contains(u));
+        if (f.UserIds is { Count: > 0 } ids) q = q.Where(l => l.UserId != null && ids.Contains(l.UserId.Value));
         if (Text(f.Search) is { } s)
             q = q.Where(l => l.Message.Contains(s) || l.Category.Contains(s)
                              || (l.RequestPath != null && l.RequestPath.Contains(s)) || (l.Exception != null && l.Exception.Contains(s)));
@@ -61,15 +69,17 @@ public class LogQueryService(IDbContextFactory<AppDbContext> dbFactory) : ILogQu
         // Each user's most recent row that carries coordinates in the period.
         var located = db.ActivityLogs.AsNoTracking().Where(a => a.UserId != null && a.Latitude != null && a.Longitude != null
                                                                && a.TimestampUtc >= f.FromUtc && a.TimestampUtc < f.ToUtc);
-        if (Text(f.User) is { } u) located = located.Where(a => (a.UserName != null && a.UserName.Contains(u)) || (a.Email != null && a.Email.Contains(u)));
+        if (f.UserIds is { Count: > 0 } ids) located = located.Where(a => ids.Contains(a.UserId!.Value));
         var latest = await located
             .Where(a => !located.Any(b => b.UserId == a.UserId
                                           && (b.TimestampUtc > a.TimestampUtc || (b.TimestampUtc == a.TimestampUtc && b.Id > a.Id))))
             .ToListAsync(ct);
 
-        // Errors per user in the same period.
-        var errors = await db.AppLogs.AsNoTracking()
-            .Where(l => l.UserId != null && ErrorLevels.Contains(l.Level) && l.TimestampUtc >= f.FromUtc && l.TimestampUtc < f.ToUtc)
+        // Errors per user in the same period (same users as the filter).
+        var errorLogs = db.AppLogs.AsNoTracking()
+            .Where(l => l.UserId != null && ErrorLevels.Contains(l.Level) && l.TimestampUtc >= f.FromUtc && l.TimestampUtc < f.ToUtc);
+        if (f.UserIds is { Count: > 0 } errIds) errorLogs = errorLogs.Where(l => errIds.Contains(l.UserId!.Value));
+        var errors = await errorLogs
             .GroupBy(l => l.UserId!.Value)
             .Select(g => new
             {
@@ -89,6 +99,27 @@ public class LogQueryService(IDbContextFactory<AppDbContext> dbFactory) : ILogQu
 
         var withLocation = points.Select(p => p.UserId).ToHashSet();
         return new UserLocationMap(points, errors.Keys.Count(id => !withLocation.Contains(id)));
+    }
+
+    public async Task<IReadOnlyList<LogUserOption>> GetUserOptionsAsync(CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        return await db.Users.AsNoTracking()
+            .OrderByDescending(u => u.IsActive).ThenBy(u => u.UserName)
+            .Select(u => new LogUserOption(u.Id, u.UserName, u.Email, u.IsActive))
+            .ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyDictionary<int, LastClientInfo>> GetLastClientInfoAsync(IReadOnlyCollection<int> userIds,
+        CancellationToken ct = default)
+    {
+        if (userIds.Count == 0) return new Dictionary<int, LastClientInfo>();
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var rows = db.ActivityLogs.AsNoTracking().Where(a => a.UserId != null && userIds.Contains(a.UserId.Value) && a.Browser != null);
+        var latestIds = rows.GroupBy(a => a.UserId).Select(g => g.Max(a => a.Id));
+        return await rows.Where(a => latestIds.Contains(a.Id))
+            .Select(a => new LastClientInfo(a.UserId!.Value, a.Browser, a.OperatingSystem, a.DeviceType, a.IpAddress))
+            .ToDictionaryAsync(x => x.UserId, ct);
     }
 
     private static async Task<PagedResult<T>> PageAsync<T>(IQueryable<T> q, int page, int pageSize, CancellationToken ct)
