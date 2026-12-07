@@ -23,6 +23,16 @@ public class AppLogConfig : IEntityTypeConfiguration<AppLog>
     }
 }
 
+public class WorkerLogConfig : IEntityTypeConfiguration<WorkerLog>
+{
+    public void Configure(EntityTypeBuilder<WorkerLog> b)
+    {
+        // The table belongs to the external worker: map it, but never let migrations create or change it.
+        b.ToTable("WorkerLog", t => t.ExcludeFromMigrations());
+        b.Property(x => x.JobName).HasMaxLength(100);
+    }
+}
+
 public class ActivityLogConfig : IEntityTypeConfiguration<ActivityLog>
 {
     public void Configure(EntityTypeBuilder<ActivityLog> b)

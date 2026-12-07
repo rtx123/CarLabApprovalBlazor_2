@@ -215,7 +215,7 @@
   <!-- Logs page -->
   <data name="NavLogs" xml:space="preserve"><value>السجلات</value></data>
   <data name="LogsTitle" xml:space="preserve"><value>السجلات والمتابعة</value></data>
-  <data name="LogsSubtitle" xml:space="preserve"><value>سجلات النظام ونشاط المستخدمين ومواقع دخولهم.</value></data>
+  <data name="LogsSubtitle" xml:space="preserve"><value>سجلات النظام ونشاط المستخدمين ومهام الخدمة الخلفية ومواقع الدخول.</value></data>
   <data name="LogsFrom" xml:space="preserve"><value>من</value></data>
   <data name="LogsTo" xml:space="preserve"><value>إلى</value></data>
   <data name="LogsUser" xml:space="preserve"><value>المستخدمون</value></data>
@@ -356,4 +356,20 @@
   <data name="DashUsersColRate" xml:space="preserve"><value>نسبة الاعتماد</value></data>
   <data name="DashUsersTwoDaysAgo" xml:space="preserve"><value>منذ يومين</value></data>
   <data name="DashUsersDaysAgoMany" xml:space="preserve"><value>منذ {0} يومًا</value></data>
+  <data name="LogsTabWorker" xml:space="preserve"><value>سجلات الخدمة الخلفية</value></data>
+  <data name="LogsWorkerLive" xml:space="preserve"><value>مباشر: يتحدّث كل دقيقة</value></data>
+  <data name="LogsWorkerUpdatedAt" xml:space="preserve"><value>آخر تحديث: {0}</value></data>
+  <data name="LogsWorkerJob" xml:space="preserve"><value>المهمة</value></data>
+  <data name="LogsWorkerStatus" xml:space="preserve"><value>الحالة</value></data>
+  <data name="LogsWorkerSucceeded" xml:space="preserve"><value>ناجحة</value></data>
+  <data name="LogsWorkerFailed" xml:space="preserve"><value>فاشلة</value></data>
+  <data name="LogsWorkerDuration" xml:space="preserve"><value>المدة</value></data>
+  <data name="LogsWorkerRead" xml:space="preserve"><value>المقروءة</value></data>
+  <data name="LogsWorkerInserted" xml:space="preserve"><value>المضافة</value></data>
+  <data name="LogsWorkerUpdated" xml:space="preserve"><value>المحدّثة</value></data>
+  <data name="LogsWorkerDeleted" xml:space="preserve"><value>المحذوفة</value></data>
+  <data name="LogsWorkerNote" xml:space="preserve"><value>تُطبَّق هنا فلاتر التاريخ والبحث، ولا يُطبَّق فلتر المستخدم.</value></data>
+  <data name="LogsWorkerMissing" xml:space="preserve"><value>لا يوجد جدول WorkerLog في قاعدة البيانات هذه.</value></data>
+  <data name="LogsDurationMs" xml:space="preserve"><value>{0} ملّي ثانية</value></data>
+  <data name="LogsDurationSeconds" xml:space="preserve"><value>{0} ثانية</value></data>
 </root>

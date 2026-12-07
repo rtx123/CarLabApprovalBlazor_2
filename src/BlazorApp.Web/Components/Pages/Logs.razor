@@ -11,6 +11,7 @@
 @inject OnlineUsersTracker Online
 @inject IJSRuntime JS
 @inject IStringLocalizer<SharedResource> L
+@inject ILogger<Logs> Logger
 
 <PageTitle>@L["LogsTitle"]</PageTitle>
 
@@ -21,7 +22,7 @@
     </div>
 </header>
 
-@* ---- Filter shared by the three tabs ---- *@
+@* ---- Filter shared by the tabs (worker jobs have no user, so the user filter skips that one) ---- *@
 <MudGrid Class="mb-2" Spacing="2">
     <MudItem xs="6" md="2">
         <MudDatePicker Label="@L["LogsFrom"]" @bind-Date="fromDate" Variant="Variant.Outlined" Margin="Margin.Dense"
@@ -248,6 +249,85 @@
         </MudTable>
     </MudTabPanel>
 
+    @* ================= Worker logs ================= *@
+    <MudTabPanel Text="@L["LogsTabWorker"]" Icon="@Icons.Material.Filled.Sync">
+        @if (workerTableMissing)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">@L["LogsWorkerMissing"]</MudAlert>
+        }
+        <div class="logs-map-bar">
+            <span class="logs-legend"><span class="logs-dot logs-dot--ok logs-dot--pulse"></span>@L["LogsWorkerLive"]</span>
+            @if (workerUpdatedUtc is DateTime updated)
+            {
+                <span class="logs-map-summary">@string.Format(L["LogsWorkerUpdatedAt"].Value, Local(updated))</span>
+            }
+        </div>
+        <MudGrid Class="mb-2" Spacing="2">
+            <MudItem xs="12" md="3">
+                <MudSelect T="string" Label="@L["LogsWorkerJob"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                           Value="jobName" ValueChanged="OnJobChanged" Clearable="true">
+                    @foreach (var j in jobNames)
+                    {
+                        <MudSelectItem T="string" Value="@j">@j</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" md="3">
+                <MudSelect T="bool?" Label="@L["LogsWorkerStatus"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                           Value="jobSuccess" ValueChanged="OnJobStatusChanged" Clearable="true">
+                    <MudSelectItem T="bool?" Value="@true">@L["LogsWorkerSucceeded"]</MudSelectItem>
+                    <MudSelectItem T="bool?" Value="@false">@L["LogsWorkerFailed"]</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" md="6" Class="d-flex align-center">
+                <span class="logs-muted">@L["LogsWorkerNote"]</span>
+            </MudItem>
+        </MudGrid>
+        <MudTable T="WorkerLog" @ref="workerTable" ServerData="LoadWorkerLogs" Hover="true" Dense="true" Elevation="1"
+                  OnRowClick="@(e => { if (e.Item is not null) ToggleWorkerDetails(e.Item); })" RowClass="logs-clickable">
+            <HeaderContent>
+                <MudTh>@L["LogsColTime"]</MudTh>
+                <MudTh>@L["LogsWorkerJob"]</MudTh>
+                <MudTh>@L["LogsWorkerStatus"]</MudTh>
+                <MudTh>@L["LogsWorkerDuration"]</MudTh>
+                <MudTh>@L["LogsWorkerRead"]</MudTh>
+                <MudTh>@L["LogsWorkerInserted"]</MudTh>
+                <MudTh>@L["LogsWorkerUpdated"]</MudTh>
+                <MudTh>@L["LogsWorkerDeleted"]</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="@L["LogsColTime"]" Class="logs-nowrap">@Local(context.StartedUtc)</MudTd>
+                <MudTd DataLabel="@L["LogsWorkerJob"]" Class="logs-ltr">@context.JobName</MudTd>
+                <MudTd DataLabel="@L["LogsWorkerStatus"]">
+                    <MudChip T="string" Size="Size.Small" Class="@("dga-tag " + (context.Success ? "dga-tag--success" : "dga-tag--error"))">
+                        @L[context.Success ? "LogsWorkerSucceeded" : "LogsWorkerFailed"]
+                    </MudChip>
+                </MudTd>
+                <MudTd DataLabel="@L["LogsWorkerDuration"]" Class="logs-nowrap">@Duration(context)</MudTd>
+                <MudTd DataLabel="@L["LogsWorkerRead"]">@context.RowsRead</MudTd>
+                <MudTd DataLabel="@L["LogsWorkerInserted"]">@context.RowsInserted</MudTd>
+                <MudTd DataLabel="@L["LogsWorkerUpdated"]">@context.RowsUpdated</MudTd>
+                <MudTd DataLabel="@L["LogsWorkerDeleted"]">@context.RowsDeleted</MudTd>
+            </RowTemplate>
+            <ChildRowContent>
+                @if (expandedWorkerLog == context.Id && !string.IsNullOrEmpty(context.ErrorMessage))
+                {
+                    <MudTr>
+                        <td colspan="8" class="logs-details">
+                            <div><strong>@L["LogsColMessage"]:</strong></div>
+                            <pre dir="ltr" class="@(context.Success ? null : "logs-exception")">@context.ErrorMessage</pre>
+                        </td>
+                    </MudTr>
+                }
+            </ChildRowContent>
+            <NoRecordsContent><MudText>@L["LogsNoRows"]</MudText></NoRecordsContent>
+            <LoadingContent><MudText>@L["Loading"]</MudText></LoadingContent>
+            <PagerContent>
+                @if (workerTable is not null) { <DgaPager T="WorkerLog" Table="workerTable" /> }
+            </PagerContent>
+        </MudTable>
+    </MudTabPanel>
+
     @* ================= Online now (live) ================= *@
     <MudTabPanel Text="@($"{L["LogsTabOnline"]} ({online.Count})")" Icon="@Icons.Material.Filled.Circle" IconColor="Color.Success">
         <div class="logs-map-bar">
@@ -315,6 +395,16 @@
 
     private MudTable<ActivityLog>? activityTable;
     private MudTable<AppLog>? appTable;
+    private MudTable<WorkerLog>? workerTable;
+
+    private IReadOnlyList<string> jobNames = [];
+    private string? jobName;
+    private bool? jobSuccess;
+    private long? expandedWorkerLog;
+    private bool workerTableMissing;
+    private DateTime? workerUpdatedUtc;
+    private const int WorkerTab = 3;   // position of the worker logs panel in MudTabs
+    private static readonly TimeSpan WorkerRefresh = TimeSpan.FromMinutes(1);
 
     private ElementReference mapEl;
     private IJSObjectReference? mapModule;
@@ -336,9 +426,40 @@
     protected override async Task OnInitializedAsync()
     {
         userOptions = await LogQuery.GetUserOptionsAsync();
+        jobNames = await LogQuery.GetWorkerJobNamesAsync();
         await RefreshOnlineAsync();
         Online.Changed += OnOnlineChanged;
         _ = TickAsync();   // keeps the "x min ago" texts current
+        _ = RefreshWorkerLogsAsync();
+    }
+
+    /// <summary>Reloads the worker logs while their tab is open, keeping the current page and filters.</summary>
+    private async Task RefreshWorkerLogsAsync()
+    {
+        var day = DateTime.Today;
+        using var timer = new PeriodicTimer(WorkerRefresh);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(disposing.Token))
+                await InvokeAsync(async () =>
+                {
+                    if (tab != WorkerTab || workerTable is null) return;
+                    // A page left open past midnight: a "to" date of "today" moves on, or new runs would drop out.
+                    if (toDate == day) toDate = DateTime.Today;
+                    day = DateTime.Today;
+                    try
+                    {
+                        jobNames = await LogQuery.GetWorkerJobNamesAsync(disposing.Token);
+                        await workerTable.ReloadServerData();
+                        StateHasChanged();
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        Logger.LogWarning(ex, "Could not refresh the worker logs; trying again at the next tick");
+                    }
+                });
+        }
+        catch (OperationCanceledException) { }
     }
 
     private void OnOnlineChanged() => _ = InvokeAsync(async () =>
@@ -453,12 +574,48 @@
         return new TableData<AppLog> { Items = r.Items, TotalItems = r.Total };
     }
 
+    private async Task<TableData<WorkerLog>> LoadWorkerLogs(TableState ts, CancellationToken ct)
+    {
+        var r = await LogQuery.SearchWorkerLogsAsync(Filter, jobName, jobSuccess, ts.Page + 1, ts.PageSize, ct);
+        workerTableMissing = r is null;
+        workerUpdatedUtc = DateTime.UtcNow;
+        StateHasChanged();
+        return new TableData<WorkerLog> { Items = r?.Items ?? [], TotalItems = r?.Total ?? 0 };
+    }
+
+    private async Task OnJobChanged(string? name)
+    {
+        jobName = name;
+        expandedWorkerLog = null;
+        if (workerTable is not null) await workerTable.ReloadServerData();
+    }
+
+    private async Task OnJobStatusChanged(bool? success)
+    {
+        jobSuccess = success;
+        expandedWorkerLog = null;
+        if (workerTable is not null) await workerTable.ReloadServerData();
+    }
+
+    private void ToggleWorkerDetails(WorkerLog log) => expandedWorkerLog = expandedWorkerLog == log.Id ? null : log.Id;
+
+    private string Duration(WorkerLog log)
+    {
+        var d = log.FinishedUtc - log.StartedUtc;
+        return d.TotalSeconds < 1
+            ? string.Format(L["LogsDurationMs"].Value, (int)d.TotalMilliseconds)
+            : string.Format(L["LogsDurationSeconds"].Value, d.TotalSeconds.ToString("0.#", CultureInfo.InvariantCulture));
+    }
+
     private async Task ApplyAsync()
     {
         mapDirty = true;
         expandedLog = null;
+        expandedWorkerLog = null;
+        jobNames = await LogQuery.GetWorkerJobNamesAsync();   // a new job may have run since the page opened
         if (activityTable is not null) await activityTable.ReloadServerData();
         if (appTable is not null) await appTable.ReloadServerData();
+        if (workerTable is not null) await workerTable.ReloadServerData();
         StateHasChanged();   // the map redraws in OnAfterRenderAsync when its tab is showing
     }
 

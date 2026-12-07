@@ -215,7 +215,7 @@
   <!-- Logs page -->
   <data name="NavLogs" xml:space="preserve"><value>Logs</value></data>
   <data name="LogsTitle" xml:space="preserve"><value>Logs and monitoring</value></data>
-  <data name="LogsSubtitle" xml:space="preserve"><value>System logs, user activity and where users signed in from.</value></data>
+  <data name="LogsSubtitle" xml:space="preserve"><value>System logs, user activity, worker jobs and where users signed in from.</value></data>
   <data name="LogsFrom" xml:space="preserve"><value>From</value></data>
   <data name="LogsTo" xml:space="preserve"><value>To</value></data>
   <data name="LogsUser" xml:space="preserve"><value>Users</value></data>
@@ -356,4 +356,20 @@
   <data name="DashUsersColRate" xml:space="preserve"><value>Approval rate</value></data>
   <data name="DashUsersTwoDaysAgo" xml:space="preserve"><value>2 days ago</value></data>
   <data name="DashUsersDaysAgoMany" xml:space="preserve"><value>{0} days ago</value></data>
+  <data name="LogsTabWorker" xml:space="preserve"><value>Worker logs</value></data>
+  <data name="LogsWorkerLive" xml:space="preserve"><value>Live: updates every minute</value></data>
+  <data name="LogsWorkerUpdatedAt" xml:space="preserve"><value>Last update: {0}</value></data>
+  <data name="LogsWorkerJob" xml:space="preserve"><value>Job</value></data>
+  <data name="LogsWorkerStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="LogsWorkerSucceeded" xml:space="preserve"><value>Succeeded</value></data>
+  <data name="LogsWorkerFailed" xml:space="preserve"><value>Failed</value></data>
+  <data name="LogsWorkerDuration" xml:space="preserve"><value>Duration</value></data>
+  <data name="LogsWorkerRead" xml:space="preserve"><value>Read</value></data>
+  <data name="LogsWorkerInserted" xml:space="preserve"><value>Inserted</value></data>
+  <data name="LogsWorkerUpdated" xml:space="preserve"><value>Updated</value></data>
+  <data name="LogsWorkerDeleted" xml:space="preserve"><value>Deleted</value></data>
+  <data name="LogsWorkerNote" xml:space="preserve"><value>The date and search filters apply here; the user filter does not.</value></data>
+  <data name="LogsWorkerMissing" xml:space="preserve"><value>This database has no WorkerLog table.</value></data>
+  <data name="LogsDurationMs" xml:space="preserve"><value>{0} ms</value></data>
+  <data name="LogsDurationSeconds" xml:space="preserve"><value>{0} s</value></data>
 </root>

@@ -1,5 +1,6 @@
 using BlazorApp.Domain.Entities;
 using BlazorApp.Domain.Enums;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace BlazorApp.Infrastructure.Services;
@@ -27,6 +28,9 @@ public interface ILogQueryService
     Task<PagedResult<ActivityLog>> SearchActivityAsync(LogFilter f, ActivityType? type, int page, int pageSize, CancellationToken ct = default);
     Task<PagedResult<AppLog>> SearchAppLogsAsync(LogFilter f, string? level, int page, int pageSize, CancellationToken ct = default);
     Task<UserLocationMap> GetUserLocationsAsync(LogFilter f, CancellationToken ct = default);
+    /// <summary>Worker job runs; the user filter does not apply. Null = this database has no WorkerLog table.</summary>
+    Task<PagedResult<WorkerLog>?> SearchWorkerLogsAsync(LogFilter f, string? jobName, bool? success, int page, int pageSize, CancellationToken ct = default);
+    Task<IReadOnlyList<string>> GetWorkerJobNamesAsync(CancellationToken ct = default);
     Task<IReadOnlyList<LogUserOption>> GetUserOptionsAsync(CancellationToken ct = default);
     Task<IReadOnlyDictionary<int, LastClientInfo>> GetLastClientInfoAsync(IReadOnlyCollection<int> userIds, CancellationToken ct = default);
 }
@@ -35,6 +39,9 @@ public class LogQueryService(IDbContextFactory<AppDbContext> dbFactory) : ILogQu
 {
     /// <summary>Levels that count as "the user had an error" (red on the map).</summary>
     public static readonly string[] ErrorLevels = ["Error", "Critical"];
+
+    /// <summary>SQL Server error "Invalid object name": the table does not exist.</summary>
+    private const int InvalidObjectName = 208;
 
     public async Task<PagedResult<ActivityLog>> SearchActivityAsync(LogFilter f, ActivityType? type, int page, int pageSize,
         CancellationToken ct = default)
@@ -60,6 +67,38 @@ public class LogQueryService(IDbContextFactory<AppDbContext> dbFactory) : ILogQu
             q = q.Where(l => l.Message.Contains(s) || l.Category.Contains(s)
                              || (l.RequestPath != null && l.RequestPath.Contains(s)) || (l.Exception != null && l.Exception.Contains(s)));
         return await PageAsync(q.OrderByDescending(l => l.TimestampUtc).ThenByDescending(l => l.Id), page, pageSize, ct);
+    }
+
+    public async Task<PagedResult<WorkerLog>?> SearchWorkerLogsAsync(LogFilter f, string? jobName, bool? success,
+        int page, int pageSize, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var q = db.WorkerLogs.AsNoTracking().Where(w => w.StartedUtc >= f.FromUtc && w.StartedUtc < f.ToUtc);
+        if (!string.IsNullOrEmpty(jobName)) q = q.Where(w => w.JobName == jobName);
+        if (success is bool ok) q = q.Where(w => w.Success == ok);
+        if (Text(f.Search) is { } s)
+            q = q.Where(w => w.JobName.Contains(s) || (w.ErrorMessage != null && w.ErrorMessage.Contains(s)));
+        try
+        {
+            return await PageAsync(q.OrderByDescending(w => w.StartedUtc).ThenByDescending(w => w.Id), page, pageSize, ct);
+        }
+        catch (SqlException ex) when (ex.Number == InvalidObjectName)
+        {
+            return null;
+        }
+    }
+
+    public async Task<IReadOnlyList<string>> GetWorkerJobNamesAsync(CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        try
+        {
+            return await db.WorkerLogs.Select(w => w.JobName).Distinct().OrderBy(n => n).ToListAsync(ct);
+        }
+        catch (SqlException ex) when (ex.Number == InvalidObjectName)
+        {
+            return [];
+        }
     }
 
     public async Task<UserLocationMap> GetUserLocationsAsync(LogFilter f, CancellationToken ct = default)
