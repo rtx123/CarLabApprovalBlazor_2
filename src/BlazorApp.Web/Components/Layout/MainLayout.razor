@@ -3,6 +3,7 @@
 @using BlazorApp.Web.Theming
 @inject IStringLocalizer<SharedResource> L
 @inject NavigationManager Nav
+@inject IJSRuntime JS
 
 <MudRTLProvider RightToLeft="rtl">
     <MudThemeProvider Theme="theme" @bind-IsDarkMode="isDark" />
@@ -10,7 +11,7 @@
     <MudDialogProvider />
     <MudSnackbarProvider />
 
-    <div dir="@(rtl ? "rtl" : "ltr")" class="dga-page @(isDark ? "dga-dark" : "") @(IsStatic ? "dga-static" : "")">
+    <div dir="@(rtl ? "rtl" : "ltr")" class="dga-page @(isDark ? "dga-dark" : "") @(IsStatic ? "dga-static" : "") @(UseSideMenu ? "dga-side-nav" : "") @(menuOpen ? "dga-menu-open" : "")">
         <MudLayout Class="dga-layout">
             @* DGA "UI Shell - Nav Header": 72px, logo + menu items at the start, actions at the end. *@
             <MudAppBar Elevation="0" Gutters="false" Class="dga-header">
@@ -26,16 +27,19 @@
                         <span class="dga-brand-name">@L["AppName"]</span>
                     </a>
 
-                    <nav class="dga-nav" aria-label="@L["MenuLabel"]">
-                        <NavLink class="dga-nav-link" href="" Match="NavLinkMatch.All">@L["NavHome"]</NavLink>
-                        <NavLink class="dga-nav-link" href="requests">@L["NavRequests"]</NavLink>
-                        <AuthorizeView Roles="@BlazorApp.Domain.Entities.RoleNames.LogsAccess">
-                            <NavLink class="dga-nav-link" href="logs">@L["NavLogs"]</NavLink>
-                        </AuthorizeView>
-                        <AuthorizeView Roles="@BlazorApp.Domain.Entities.RoleNames.UsersAccess">
-                            <NavLink class="dga-nav-link" href="users">@L["NavUsers"]</NavLink>
-                        </AuthorizeView>
-                    </nav>
+                    @if (!UseSideMenu)
+                    {
+                        <nav class="dga-nav" aria-label="@L["MenuLabel"]">
+                            <NavLink class="dga-nav-link" href="" Match="NavLinkMatch.All">@L["NavHome"]</NavLink>
+                            <NavLink class="dga-nav-link" href="requests">@L["NavRequests"]</NavLink>
+                            <AuthorizeView Roles="@BlazorApp.Domain.Entities.RoleNames.LogsAccess">
+                                <NavLink class="dga-nav-link" href="logs">@L["NavLogs"]</NavLink>
+                            </AuthorizeView>
+                            <AuthorizeView Roles="@BlazorApp.Domain.Entities.RoleNames.UsersAccess">
+                                <NavLink class="dga-nav-link" href="users">@L["NavUsers"]</NavLink>
+                            </AuthorizeView>
+                        </nav>
+                    }
 
                     <div class="dga-header-actions">
                         @* Language switch: shows the OTHER language's name; a full reload applies the new culture. *@
@@ -51,6 +55,11 @@
                                        StartIcon="@Icons.Material.Filled.Translate" Class="dga-lang">@L["SwitchLanguage"]</MudButton>
                             <MudTooltip Text="@(isDark ? L["LightMode"].Value : L["DarkMode"].Value)">
                                 <MudIconButton Icon="@(isDark ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)" Color="Color.Default" OnClick="() => isDark = !isDark" />
+                            </MudTooltip>
+                            @* Menu position: top or side. Hidden below 960px, where the menu is always a drawer. *@
+                            <MudTooltip Text="@MenuPositionLabel" RootClass="dga-nav-position">
+                                <MudIconButton Icon="@(sideMenu ? Icons.Material.Filled.WebAsset : Icons.Material.Filled.ViewSidebar)"
+                                               Color="Color.Default" aria-label="@MenuPositionLabel" OnClick="ToggleMenuPosition" />
                             </MudTooltip>
                         }
 
@@ -69,10 +78,21 @@
                 </div>
             </MudAppBar>
 
-            @* Below 960px the menu items move into this drawer (the design's tablet/mobile header variants). *@
-            <MudDrawer @bind-Open="menuOpen" Variant="DrawerVariant.Temporary" Anchor="Anchor.Start" Elevation="0" Class="dga-drawer">
-                <NavMenu />
-            </MudDrawer>
+            @if (UseSideMenu)
+            {
+                @* Side menu: stays open on desktop, collapses into an overlay drawer below 960px. *@
+                <MudDrawer @key="@("side")" @bind-Open="menuOpen" Variant="DrawerVariant.Responsive" Breakpoint="Breakpoint.Md"
+                           ClipMode="DrawerClipMode.Always" Anchor="Anchor.Start" Elevation="0" Class="dga-drawer">
+                    <NavMenu />
+                </MudDrawer>
+            }
+            else
+            {
+                @* Top menu: below 960px the menu items move into this drawer (the design's tablet/mobile header variants). *@
+                <MudDrawer @key="@("top")" @bind-Open="menuOpen" Variant="DrawerVariant.Temporary" Anchor="Anchor.Start" Elevation="0" Class="dga-drawer">
+                    <NavMenu />
+                </MudDrawer>
+            }
 
             <MudMainContent Class="dga-main">
                 <div class="dga-container">
@@ -95,6 +115,27 @@
     private readonly MudTheme theme = DgaTheme.Create();
     private bool menuOpen;
     private bool isDark;
+    private bool sideMenu;
+
+    [CascadingParameter(Name = "SideMenu")] private bool SavedSideMenu { get; set; }
+
+    // The login page has no drawer, so it always keeps the top menu.
+    private bool UseSideMenu => sideMenu && !IsStatic;
+    private string MenuPositionLabel => sideMenu ? L["MenuToTop"].Value : L["MenuToSide"].Value;
+
+    protected override void OnInitialized()
+    {
+        sideMenu = SavedSideMenu;
+        menuOpen = UseSideMenu;   // the responsive drawer closes itself on small screens
+    }
+
+    private async Task ToggleMenuPosition()
+    {
+        sideMenu = !sideMenu;
+        menuOpen = sideMenu;
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/nav-position.js");
+        await module.InvokeVoidAsync("save", sideMenu ? "side" : "top");
+    }
 
     // No render mode = a static server-rendered page (the login page): click handlers don't run there.
     private bool IsStatic => AssignedRenderMode is null;

@@ -7,7 +7,9 @@
 @using BlazorApp.Web.Localization
 @using Microsoft.Extensions.Localization
 @attribute [Authorize]
+@implements IDisposable
 @inject IRequestService RequestSvc
+@inject DataChangeNotifier Changes
 @inject AuthenticationStateProvider AuthState
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
@@ -70,22 +72,27 @@ else
     else
     {
         <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-2">
+            @* One button submits every row ticked in Approve or Reject: approvals first, then rejections. *@
             <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Medium"
-                       StartIcon="@Icons.Material.Filled.Check" Disabled="@(busy || selected.Count == 0)"
-                       OnClick="() => Decide(ApprovalDecisionType.Approved)">
-                @string.Format(L["ApproveSelected"].Value, selected.Count)
-            </MudButton>
-            <MudButton Variant="Variant.Filled" Color="Color.Error" Size="Size.Medium"
-                       StartIcon="@Icons.Material.Filled.Close" Disabled="@(busy || selected.Count == 0)"
-                       OnClick="() => Decide(ApprovalDecisionType.Rejected)">
-                @string.Format(L["RejectSelected"].Value, selected.Count)
+                       StartIcon="@Icons.Material.Filled.Send" Disabled="@(busy || SelectedCount == 0)"
+                       OnClick="SubmitSelected">
+                @string.Format(L["SubmitSelected"].Value, SelectedCount)
             </MudButton>
         </MudStack>
     }
 
+    @* Live: refreshed when anyone approves/rejects, and every RefreshEvery for rows added outside the app. *@
+    <div class="dga-meta mb-2">
+        <span class="dga-live" title="@L["DashLiveTip"]"><span class="dga-live-dot" aria-hidden="true"></span>@L["DashLive"] · @string.Format(L["DashUpdated"].Value, (lastUpdatedUtc ?? DateTime.UtcNow).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture))</span>
+    </div>
+
     <MudTable T="RequestRow" @ref="table" ServerData="LoadServerData" Hover="true" Dense="true" Elevation="1">
         <HeaderContent>
-            <MudTh Style="width:48px"></MudTh>
+            @if (canApprove)
+            {
+                <MudTh Style="width:90px;text-align:center">@L["DialogApprove"]</MudTh>
+                <MudTh Style="width:90px;text-align:center">@L["DialogReject"]</MudTh>
+            }
             @* Click a header to sort (ascending → descending → off); the sort runs in the database across all pages. *@
             <MudTh><MudTableSortLabel T="RequestRow" SortLabel="@nameof(RequestSort.Certificate)">@L["ColCertificate"]</MudTableSortLabel></MudTh>
             <MudTh><MudTableSortLabel T="RequestRow" SortLabel="@nameof(RequestSort.Vin)">@L["ColVin"]</MudTableSortLabel></MudTh>
@@ -96,13 +103,25 @@ else
             <MudTh Style="width:64px">@L["ColPdf"]</MudTh>
         </HeaderContent>
         <RowTemplate>
-            <MudTd>
-                @if (context.Decision is null && canApprove)
-                {
-                    <MudCheckBox T="bool" Value="selected.Contains(context.Id)" Dense="true"
-                                 ValueChanged="v => Toggle(context.Id, v)" />
-                }
-            </MudTd>
+            @if (canApprove)
+            {
+                var mark = choices.TryGetValue(context.Id, out var m) ? (ApprovalDecisionType?)m : null;
+                var pending = context.Decision is null;
+                <MudTd Style="text-align:center">
+                    @if (pending)
+                    {
+                        <MudCheckBox T="bool" Value="mark == ApprovalDecisionType.Approved" Dense="true"
+                                     ValueChanged="v => SetMark(context.Id, ApprovalDecisionType.Approved, v)" />
+                    }
+                </MudTd>
+                <MudTd Style="text-align:center">
+                    @if (pending)
+                    {
+                        <MudCheckBox T="bool" Value="mark == ApprovalDecisionType.Rejected" Dense="true"
+                                     ValueChanged="v => SetMark(context.Id, ApprovalDecisionType.Rejected, v)" />
+                    }
+                </MudTd>
+            }
             <MudTd DataLabel="@L["ColCertificate"]">@context.CertificateNo</MudTd>
             <MudTd DataLabel="@L["ColVin"]">@context.ChassisNo</MudTd>
             <MudTd DataLabel="@L["ColImporter"]">@context.ImporterName</MudTd>
@@ -156,9 +175,12 @@ else
     private int branchId;   // 0 = all authorized branches
     private int resultFilter;   // 0 = all lab results, else (int)ResultStatus
     private MudTable<RequestRow>? table;
-    private readonly HashSet<int> selected = [];
+    // Per-row choice: request id -> Approved or Rejected. Rows without an entry are not marked.
+    private readonly Dictionary<int, ApprovalDecisionType> choices = [];
+    private int SelectedCount => choices.Count;
     private int userId;
     private bool canApprove, busy;
+    private DateTime? lastUpdatedUtc;
     private string? search;
     private RequestState state = RequestState.Pending;
 
@@ -193,6 +215,55 @@ else
         if (user is null) userId = 0;
         canApprove = user?.CanApprove ?? false;
         if (user is not null) branches = await RequestSvc.GetAuthorizedBranchesAsync(userId);
+
+        Changes.RequestsChanged += OnRequestsChanged;
+        _ = PollAsync(poll.Token);
+    }
+
+    // ---- live refresh ----
+    private static readonly TimeSpan RefreshEvery = TimeSpan.FromSeconds(10);
+    private readonly CancellationTokenSource poll = new();
+    private readonly CultureInfo culture = CultureInfo.CurrentCulture, uiCulture = CultureInfo.CurrentUICulture;
+    private bool refreshing;
+
+    // Someone (any user) approved or rejected requests: reload now.
+    private void OnRequestsChanged() => _ = InvokeAsync(RefreshAsync);
+
+    // New requests are written into the database by the lab system, not through this app: poll for them.
+    private async Task PollAsync(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(RefreshEvery);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(ct))
+                await InvokeAsync(RefreshAsync);
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    // Reloads the current page/sort/filters in place; keeps the user's selection (rows that are no longer pending are skipped on decide).
+    private async Task RefreshAsync()
+    {
+        if (poll.IsCancellationRequested || refreshing || busy || table is null) return;
+        refreshing = true;
+        (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (culture, uiCulture);
+        try
+        {
+            await table.ReloadServerData();
+            StateHasChanged();
+        }
+        catch (Exception) when (!poll.IsCancellationRequested)
+        {
+            // Database briefly unreachable: keep showing the last data; the next tick tries again.
+        }
+        finally { refreshing = false; }
+    }
+
+    public void Dispose()
+    {
+        Changes.RequestsChanged -= OnRequestsChanged;
+        poll.Cancel();
+        poll.Dispose();
     }
 
     private async Task<TableData<RequestRow>> LoadServerData(TableState ts, CancellationToken ct)
@@ -203,12 +274,13 @@ else
         var r = await RequestSvc.SearchAsync(new RequestQuery(userId, search, state, ts.Page + 1, ts.PageSize,
             branchId == 0 ? null : branchId, resultFilter == 0 ? null : (ResultStatus)resultFilter,
             sort, ts.SortDirection == SortDirection.Descending, BranchByArabicName: IsArabic), ct);
+        lastUpdatedUtc = DateTime.UtcNow;
         return new TableData<RequestRow> { Items = r.Items, TotalItems = r.Total };
     }
 
     private async Task Reload()
     {
-        selected.Clear();
+        choices.Clear();
         if (table is not null) await table.ReloadServerData();
     }
 
@@ -234,22 +306,31 @@ else
             new DialogOptions { CloseOnEscapeKey = true, MaxWidth = MaxWidth.ExtraLarge, FullWidth = true });
     }
 
-    private void Toggle(int id, bool on) { if (on) selected.Add(id); else selected.Remove(id); }
-
-    private async Task Decide(ApprovalDecisionType decision)
+    // Ticking one box of a row replaces the other; unticking removes the mark.
+    private void SetMark(int id, ApprovalDecisionType decision, bool on)
     {
+        if (on) choices[id] = decision;
+        else if (choices.TryGetValue(id, out var current) && current == decision) choices.Remove(id);
+    }
+
+    // One confirmation for the whole submission, showing how many approvals and rejections it contains.
+    private async Task SubmitSelected()
+    {
+        var approveIds = choices.Where(c => c.Value == ApprovalDecisionType.Approved).Select(c => c.Key).ToList();
+        var rejectIds = choices.Where(c => c.Value == ApprovalDecisionType.Rejected).Select(c => c.Key).ToList();
+        if (approveIds.Count == 0 && rejectIds.Count == 0) return;
+
         // Decisions are final, so ask first (DGA modal).
-        var approve = decision == ApprovalDecisionType.Approved;
-        var title = L[approve ? "DialogApproveTitle" : "DialogRejectTitle"].Value;
+        var title = L["SubmitTitle"].Value;
         var dialog = await DialogService.ShowAsync<ConfirmDecisionDialog>(
             title,
             new DialogParameters<ConfirmDecisionDialog>
             {
                 { x => x.Title, title },
-                { x => x.Message, string.Format(L[approve ? "DialogApproveMessage" : "DialogRejectMessage"].Value, selected.Count) },
-                { x => x.ConfirmText, L[approve ? "DialogApprove" : "DialogReject"].Value },
+                { x => x.Message, string.Format(L["SubmitMessage"].Value, approveIds.Count, rejectIds.Count) },
+                { x => x.ConfirmText, string.Format(L["SubmitSelected"].Value, approveIds.Count + rejectIds.Count) },
                 { x => x.CancelText, L["DialogCancel"].Value },
-                { x => x.ConfirmColor, approve ? Color.Primary : Color.Error }
+                { x => x.ConfirmColor, Color.Primary }
             },
             new DialogOptions { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small, FullWidth = true });
         if ((await dialog.Result)?.Canceled != false) return;
@@ -257,20 +338,27 @@ else
         busy = true;
         try
         {
-            var r = await RequestSvc.DecideAsync(userId, selected.ToList(), decision, notes: null);
-            if (r.Error is not null)
-            {
-                var key = r.Error == DecisionErrors.NoSelection ? "ErrNoSelection" : "ErrNotAllowed";
-                Snackbar.Add(L[key].Value, Severity.Error);
-            }
-            else
-            {
-                var text = string.Format(L[approve ? "ToastApproved" : "ToastRejected"].Value, r.Applied);
-                if (r.Skipped > 0) text += " " + string.Format(L["ToastSkipped"].Value, r.Skipped);
-                Snackbar.Add(text, r.Applied == 0 ? Severity.Warning : Severity.Success);
-            }
-            await Reload();
+            if (approveIds.Count > 0) await Apply(approveIds, ApprovalDecisionType.Approved);
+            if (rejectIds.Count > 0) await Apply(rejectIds, ApprovalDecisionType.Rejected);
+            if (table is not null) await table.ReloadServerData();
         }
         finally { busy = false; }
+    }
+
+    // Sends one group of decisions and reports the result; the submitted rows leave the selection.
+    private async Task Apply(List<int> ids, ApprovalDecisionType decision)
+    {
+        var approve = decision == ApprovalDecisionType.Approved;
+        var r = await RequestSvc.DecideAsync(userId, ids, decision, notes: null);
+        foreach (var id in ids) choices.Remove(id);
+        if (r.Error is not null)
+        {
+            var key = r.Error == DecisionErrors.NoSelection ? "ErrNoSelection" : "ErrNotAllowed";
+            Snackbar.Add(L[key].Value, Severity.Error);
+            return;
+        }
+        var text = string.Format(L[approve ? "ToastApproved" : "ToastRejected"].Value, r.Applied);
+        if (r.Skipped > 0) text += " " + string.Format(L["ToastSkipped"].Value, r.Skipped);
+        Snackbar.Add(text, r.Applied == 0 ? Severity.Warning : Severity.Success);
     }
 }

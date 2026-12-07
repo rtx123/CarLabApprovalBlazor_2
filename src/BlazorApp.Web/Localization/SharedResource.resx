@@ -10,6 +10,8 @@
   <data name="NavHome" xml:space="preserve"><value>Dashboard</value></data>
   <data name="NavRequests" xml:space="preserve"><value>Requests</value></data>
   <data name="MenuLabel" xml:space="preserve"><value>Menu</value></data>
+  <data name="MenuToSide" xml:space="preserve"><value>Move menu to the side</value></data>
+  <data name="MenuToTop" xml:space="preserve"><value>Move menu to the top</value></data>
   <data name="SwitchLanguage" xml:space="preserve"><value>العربية</value></data>
   <data name="DarkMode" xml:space="preserve"><value>Dark mode</value></data>
   <data name="LightMode" xml:space="preserve"><value>Light mode</value></data>
@@ -50,6 +52,8 @@
   <data name="LoginSubtitle" xml:space="preserve"><value>Sign in with your directory account</value></data>
   <data name="LoginUserName" xml:space="preserve"><value>User name</value></data>
   <data name="LoginPassword" xml:space="preserve"><value>Password</value></data>
+  <data name="LoginShowPassword" xml:space="preserve"><value>Show password</value></data>
+  <data name="LoginHidePassword" xml:space="preserve"><value>Hide password</value></data>
   <data name="LoginSubmit" xml:space="preserve"><value>Sign in</value></data>
   <data name="LoginUserNameRequired" xml:space="preserve"><value>Enter your user name.</value></data>
   <data name="LoginPasswordRequired" xml:space="preserve"><value>Enter your password.</value></data>
@@ -69,6 +73,9 @@
   <data name="ViewOnlyAlert" xml:space="preserve"><value>This user can view but not approve (not a head or delegate).</value></data>
   <data name="ApproveSelected" xml:space="preserve"><value>Approve selected ({0})</value></data>
   <data name="RejectSelected" xml:space="preserve"><value>Reject selected ({0})</value></data>
+  <data name="SubmitSelected" xml:space="preserve"><value>Submit selected ({0})</value></data>
+  <data name="SubmitTitle" xml:space="preserve"><value>Submit decisions</value></data>
+  <data name="SubmitMessage" xml:space="preserve"><value>Approve {0} and reject {1} requests? Decisions cannot be changed afterwards.</value></data>
   <data name="ColCertificate" xml:space="preserve"><value>Certificate</value></data>
   <data name="ColVin" xml:space="preserve"><value>VIN</value></data>
   <data name="ColImporter" xml:space="preserve"><value>Importer</value></data>
@@ -122,6 +129,8 @@
   <data name="DashEmpty" xml:space="preserve"><value>No vehicles in this period.</value></data>
   <data name="DashUpdated" xml:space="preserve"><value>Updated {0}</value></data>
   <data name="DashRefresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="DashLive" xml:space="preserve"><value>Live</value></data>
+  <data name="DashLiveTip" xml:space="preserve"><value>Updates by itself when a request is approved or rejected, and checks for new requests every 30 seconds.</value></data>
   <data name="KpiTotal" xml:space="preserve"><value>Vehicles</value></data>
   <data name="KpiTotalDetail" xml:space="preserve"><value>{0} conforming · {1} non-conforming</value></data>
   <data name="ResConforming" xml:space="preserve"><value>Conforming</value></data>
@@ -261,6 +270,10 @@
   <data name="LocUnavailable" xml:space="preserve"><value>Location unavailable</value></data>
   <data name="LocTimeout" xml:space="preserve"><value>Location timed out</value></data>
   <data name="LocUnsupported" xml:space="preserve"><value>Location not supported</value></data>
+  <data name="LocGateTitle" xml:space="preserve"><value>Location permission required</value></data>
+  <data name="LocGateText" xml:space="preserve"><value>You do not have access to the system until you allow it to use your location.</value></data>
+  <data name="LocGateHint" xml:space="preserve"><value>Allow location for this site in your browser (the icon next to the address bar), then press Try again.</value></data>
+  <data name="LocGateRetry" xml:space="preserve"><value>Try again</value></data>
   <data name="AccessDeniedTitle" xml:space="preserve"><value>Access denied</value></data>
   <data name="AccessDeniedText" xml:space="preserve"><value>You don't have permission to open this page.</value></data>
   <data name="NavUsers" xml:space="preserve"><value>Users</value></data>

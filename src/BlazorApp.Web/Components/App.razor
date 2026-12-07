@@ -1,4 +1,5 @@
 ﻿@using System.Globalization
+@inject IStringLocalizer<SharedResource> L
 <!DOCTYPE html>
 <html lang="@CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" dir="@(CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? "rtl" : "ltr")">
 
@@ -23,8 +24,21 @@
 </head>
 
 <body data-signed-in="@(HttpContext.User.Identity?.IsAuthenticated == true ? "1" : "0")">
-    <Routes @rendermode="PageRenderMode" />
+    <Routes @rendermode="PageRenderMode" SideMenu="SideMenu" />
     <ReconnectModal />
+    @* Shown by js/activity.js while a signed-in user has not allowed location access: the app is blocked until they do. *@
+    @if (HttpContext.User.Identity?.IsAuthenticated == true)
+    {
+        <div id="location-gate" class="location-gate" role="alertdialog" aria-modal="true" aria-labelledby="location-gate-title" hidden>
+            <div class="location-gate__box">
+                <svg class="location-gate__icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
+                <h2 id="location-gate-title">@L["LocGateTitle"]</h2>
+                <p>@L["LocGateText"]</p>
+                <p class="location-gate__hint">@L["LocGateHint"]</p>
+                <button type="button" id="location-gate-retry" class="location-gate__btn">@L["LocGateRetry"]</button>
+            </div>
+        </div>
+    }
     <script src="@Assets["_framework/blazor.web.js"]"></script>
     <script src="@Assets["_content/MudBlazor/MudBlazor.min.js"]"></script>
     <script src="@Assets["js/activity.js"]"></script>
@@ -39,4 +53,7 @@
     // server-side HTML so they can set the auth cookie; everything else is interactive.
     private IComponentRenderMode? PageRenderMode =>
         HttpContext.AcceptsInteractiveRouting() ? InteractiveServer : null;
+
+    // The user's menu position, saved by js/nav-position.js. Top unless they chose the side.
+    private bool SideMenu => HttpContext.Request.Cookies["nav-position"] == "side";
 }

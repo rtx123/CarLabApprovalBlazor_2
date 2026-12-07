@@ -43,6 +43,18 @@ public sealed class OnlineUsersTracker
         Changed?.Invoke();
     }
 
+    /// <summary>Development only: an invented connection for a user who isn't really here (see <see cref="DemoOnlineUsers"/>).</summary>
+    internal void ConnectDemo(string connectionId, int userId, string userName, string email, string page,
+        DateTime connectedUtc, DateTime lastActivityUtc)
+    {
+        _connections[connectionId] = new Connection
+        {
+            UserId = userId, UserName = userName, Email = email,
+            Page = page, ConnectedUtc = connectedUtc, LastActivityUtc = lastActivityUtc
+        };
+        Changed?.Invoke();
+    }
+
     internal void Disconnect(string circuitId)
     {
         if (_connections.TryRemove(circuitId, out _)) Changed?.Invoke();

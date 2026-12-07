@@ -33,6 +33,9 @@ builder.Logging.Services.AddSingleton<ILoggerProvider, DatabaseLoggerProvider>()
 // Tags log entries written inside interactive circuits with the signed-in user.
 builder.Services.AddScoped<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler, UserLogCircuitHandler>();
 builder.Services.AddSingleton<OnlineUsersTracker>();
+// Development only: show some users from the database as online now (no browsers needed).
+if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue("Dev:DemoOnlineUsers", false))
+    builder.Services.AddHostedService<DemoOnlineUsers>();
 builder.Services.AddScoped<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler, OnlineUsersCircuitHandler>();
 builder.Services.AddMudServices(config =>
 {

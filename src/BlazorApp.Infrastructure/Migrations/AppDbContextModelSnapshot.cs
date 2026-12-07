@@ -359,7 +359,8 @@ namespace BlazorApp.Infrastructure.Migrations
                         .HasColumnType("int");
 
                     b.Property<DateOnly?>("CertificateDate")
-                        .HasColumnType("date");
+                        .HasColumnType("date")
+                        .HasColumnName("CertificateDateGreg");
 
                     b.Property<DateOnly?>("CertificateExpiryDate")
                         .HasColumnType("date");
@@ -1087,102 +1088,6 @@ namespace BlazorApp.Infrastructure.Migrations
                     b.HasIndex("RoleId");
 
                     b.ToTable("UserRoles");
-                });
-
-            modelBuilder.Entity("BlazorApp.Domain.Entities.VehicleCcr", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<string>("BodyStyleEn")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("BrandNameAr")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("BrandNameEn")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<bool?>("CarModelCompliance")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("CcrIssueDate")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("CcrNo")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<string>("CreatedBy")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("CurbWeight")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("CylinderCount")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("EnginePower")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("EngineSize")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("FuelEconomy")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<bool?>("FuelEconomyCompliance")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("FuelTypeEn")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<bool?>("IsLimitedEdition")
-                        .HasColumnType("bit");
-
-                    b.Property<bool?>("IsPassed")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("ManufacturerNameAr")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("ManufacturerNameEn")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("MaxCarWeight")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("ModelNameAr")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("ModelNameEn")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("ModelYear")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("OriginCountryEn")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime?>("RecordedOn")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("TransmissionEn")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Vin")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Vin");
-
-                    b.ToTable("VehicleCcrs");
                 });
 
             modelBuilder.Entity("BlazorApp.Domain.Entities.AppUser", b =>

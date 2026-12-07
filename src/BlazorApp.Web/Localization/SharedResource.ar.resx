@@ -10,6 +10,8 @@
   <data name="NavHome" xml:space="preserve"><value>لوحة المعلومات</value></data>
   <data name="NavRequests" xml:space="preserve"><value>الطلبات</value></data>
   <data name="MenuLabel" xml:space="preserve"><value>القائمة</value></data>
+  <data name="MenuToSide" xml:space="preserve"><value>نقل القائمة إلى الجانب</value></data>
+  <data name="MenuToTop" xml:space="preserve"><value>نقل القائمة إلى الأعلى</value></data>
   <data name="SwitchLanguage" xml:space="preserve"><value>English</value></data>
   <data name="DarkMode" xml:space="preserve"><value>الوضع الداكن</value></data>
   <data name="LightMode" xml:space="preserve"><value>الوضع الفاتح</value></data>
@@ -50,6 +52,8 @@
   <data name="LoginSubtitle" xml:space="preserve"><value>سجّل الدخول باستخدام حسابك في الدليل</value></data>
   <data name="LoginUserName" xml:space="preserve"><value>اسم المستخدم</value></data>
   <data name="LoginPassword" xml:space="preserve"><value>كلمة المرور</value></data>
+  <data name="LoginShowPassword" xml:space="preserve"><value>إظهار كلمة المرور</value></data>
+  <data name="LoginHidePassword" xml:space="preserve"><value>إخفاء كلمة المرور</value></data>
   <data name="LoginSubmit" xml:space="preserve"><value>تسجيل الدخول</value></data>
   <data name="LoginUserNameRequired" xml:space="preserve"><value>أدخل اسم المستخدم.</value></data>
   <data name="LoginPasswordRequired" xml:space="preserve"><value>أدخل كلمة المرور.</value></data>
@@ -69,6 +73,9 @@
   <data name="ViewOnlyAlert" xml:space="preserve"><value>يمكن لهذا المستخدم العرض فقط دون الاعتماد (ليس رئيسًا ولا مفوَّضًا).</value></data>
   <data name="ApproveSelected" xml:space="preserve"><value>اعتماد المحدد ({0})</value></data>
   <data name="RejectSelected" xml:space="preserve"><value>رفض المحدد ({0})</value></data>
+  <data name="SubmitSelected" xml:space="preserve"><value>إرسال المحدد ({0})</value></data>
+  <data name="SubmitTitle" xml:space="preserve"><value>إرسال القرارات</value></data>
+  <data name="SubmitMessage" xml:space="preserve"><value>اعتماد {0} طلب ورفض {1} طلب؟ لا يمكن تغيير القرارات بعد ذلك.</value></data>
   <data name="ColCertificate" xml:space="preserve"><value>الشهادة</value></data>
   <data name="ColVin" xml:space="preserve"><value>رقم الهيكل</value></data>
   <data name="ColImporter" xml:space="preserve"><value>المستورد</value></data>
@@ -81,8 +88,8 @@
   <data name="StatePending" xml:space="preserve"><value>قيد الانتظار</value></data>
   <data name="StateApproved" xml:space="preserve"><value>معتمد</value></data>
   <data name="StateRejected" xml:space="preserve"><value>مرفوض</value></data>
-  <data name="ResultPassed" xml:space="preserve"><value>ناجح</value></data>
-  <data name="ResultFailed" xml:space="preserve"><value>غير ناجح</value></data>
+  <data name="ResultPassed" xml:space="preserve"><value>مطابق</value></data>
+  <data name="ResultFailed" xml:space="preserve"><value>غير مطابق</value></data>
 
   <!-- Decisions: dialog + toasts + errors -->
   <data name="DialogApproveTitle" xml:space="preserve"><value>اعتماد الطلبات</value></data>
@@ -122,6 +129,8 @@
   <data name="DashEmpty" xml:space="preserve"><value>لا توجد مركبات في هذه الفترة.</value></data>
   <data name="DashUpdated" xml:space="preserve"><value>آخر تحديث {0}</value></data>
   <data name="DashRefresh" xml:space="preserve"><value>تحديث</value></data>
+  <data name="DashLive" xml:space="preserve"><value>مباشر</value></data>
+  <data name="DashLiveTip" xml:space="preserve"><value>تتحدث تلقائياً عند اعتماد أو رفض أي طلب، وتتحقق من الطلبات الجديدة كل 30 ثانية.</value></data>
   <data name="KpiTotal" xml:space="preserve"><value>المركبات</value></data>
   <data name="KpiTotalDetail" xml:space="preserve"><value>{0} مطابقة · {1} غير مطابقة</value></data>
   <data name="ResConforming" xml:space="preserve"><value>مطابقة</value></data>
@@ -138,14 +147,14 @@
   <data name="KpiDelayRate" xml:space="preserve"><value>نسبة التأخير</value></data>
   <data name="KpiDelayDetail" xml:space="preserve"><value>{0} قرارًا اتُّخذ بعد المهلة · {1} طلبًا منتظرًا بعد المهلة</value></data>
   <data name="InfoLabel" xml:space="preserve"><value>ما المقصود بهذا؟</value></data>
-  <data name="TipTotal" xml:space="preserve"><value>جميع المركبات التي لها نتيجة فحص في الفروع المسموح لك بها، والتي أُنشئ طلبها ضمن الفترة المختارة. المطابقة: نتيجة الفحص «ناجح»، وغير المطابقة: «غير ناجح». استخدم فلتر نتيجة الفحص للتركيز على أحدهما.</value></data>
+  <data name="TipTotal" xml:space="preserve"><value>جميع المركبات التي لها نتيجة فحص في الفروع المسموح لك بها، والتي أُنشئ طلبها ضمن الفترة المختارة. المطابقة: نتيجة الفحص «مطابق»، وغير المطابقة: «غير مطابق». استخدم فلتر نتيجة الفحص للتركيز على أحدهما.</value></data>
   <data name="TipPending" xml:space="preserve"><value>مركبات لم يُتخذ فيها قرار بعد (اعتماد أو رفض). «المتأخرة» هي التي مضى على جاهزية نتيجتها أكثر من المهلة المستهدفة ({0} ساعة).</value></data>
   <data name="TipAvgTime" xml:space="preserve"><value>متوسط الوقت بين جاهزية نتيجة الفحص واتخاذ القرار، ويشمل الطلبات التي تم البت فيها فقط. الوسيط هو القيمة الوسطى، وهو أقل تأثرًا ببعض الحالات البطيئة جدًا. الخط الأسود على الشريط يمثل المهلة المستهدفة ({0} ساعة).</value></data>
   <data name="TipDelay" xml:space="preserve"><value>نسبة المركبات التي تجاوزت المهلة المستهدفة ({0} ساعة). تشمل حالتين: (1) قرارات اتُّخذت بعد المهلة، و(2) طلبات ما زالت منتظرة وقد تجاوزت المهلة. المعادلة: (القرارات المتأخرة + المنتظرة المتأخرة) ÷ إجمالي المركبات. أخضر: أقل من 10%، برتقالي: 10–25%، أحمر: 25% فأكثر.</value></data>
   <data name="GlossTitle" xml:space="preserve"><value>كيف تُحسب هذه المؤشرات؟</value></data>
   <data name="GlossIntro" xml:space="preserve"><value>تعريف المصطلحات المستخدمة في هذه الصفحة، حتى يمكن التحقق من كل رقم.</value></data>
   <data name="GlossConformingT" xml:space="preserve"><value>المطابقة وغير المطابقة</value></data>
-  <data name="GlossConformingD" xml:space="preserve"><value>المطابقة: نتيجة الفحص «ناجح». غير المطابقة: نتيجة الفحص «غير ناجح». كلتاهما تحتاج إلى قرار (اعتماد أو رفض) وتُحتسبان معًا، إلا إذا اخترت إحداهما من فلتر نتيجة الفحص. تُحتسب الفروع المسموح لك بها فقط.</value></data>
+  <data name="GlossConformingD" xml:space="preserve"><value>المطابقة: نتيجة الفحص «مطابق». غير المطابقة: نتيجة الفحص «غير مطابق». كلتاهما تحتاج إلى قرار (اعتماد أو رفض) وتُحتسبان معًا، إلا إذا اخترت إحداهما من فلتر نتيجة الفحص. تُحتسب الفروع المسموح لك بها فقط.</value></data>
   <data name="GlossReadyT" xml:space="preserve"><value>بداية احتساب الزمن</value></data>
   <data name="GlossReadyD" xml:space="preserve"><value>لحظة إنشاء الطلب في النظام، أي جاهزية نتيجة الفحص لاتخاذ قرار بشأنها. تُقاس كل الأزمنة في هذه الصفحة ابتداءً منها.</value></data>
   <data name="GlossDecisionT" xml:space="preserve"><value>القرار</value></data>
@@ -261,6 +270,10 @@
   <data name="LocUnavailable" xml:space="preserve"><value>الموقع غير متاح</value></data>
   <data name="LocTimeout" xml:space="preserve"><value>انتهت مهلة تحديد الموقع</value></data>
   <data name="LocUnsupported" xml:space="preserve"><value>المتصفح لا يدعم الموقع</value></data>
+  <data name="LocGateTitle" xml:space="preserve"><value>مطلوب إذن الموقع</value></data>
+  <data name="LocGateText" xml:space="preserve"><value>ليس لديك صلاحية الوصول إلى النظام حتى تسمح له باستخدام موقعك.</value></data>
+  <data name="LocGateHint" xml:space="preserve"><value>اسمح بالموقع لهذا الموقع من المتصفح (الأيقونة بجانب شريط العنوان)، ثم اضغط إعادة المحاولة.</value></data>
+  <data name="LocGateRetry" xml:space="preserve"><value>إعادة المحاولة</value></data>
   <data name="AccessDeniedTitle" xml:space="preserve"><value>غير مصرح لك</value></data>
   <data name="AccessDeniedText" xml:space="preserve"><value>ليس لديك صلاحية لفتح هذه الصفحة.</value></data>
   <data name="NavUsers" xml:space="preserve"><value>المستخدمون</value></data>

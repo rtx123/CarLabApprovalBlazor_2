@@ -462,9 +462,14 @@
         catch (OperationCanceledException) { }
     }
 
+    // The tracker raises Changed on whichever thread caused it (another user's circuit, the demo service), which
+    // may run in another language: re-render in this page's own language.
+    private readonly CultureInfo culture = CultureInfo.CurrentCulture, uiCulture = CultureInfo.CurrentUICulture;
+
     private void OnOnlineChanged() => _ = InvokeAsync(async () =>
     {
         if (disposing.IsCancellationRequested) return;
+        (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (culture, uiCulture);
         await RefreshOnlineAsync();
         StateHasChanged();
     });
@@ -564,8 +569,16 @@
 
     private async Task<TableData<ActivityLog>> LoadActivity(TableState ts, CancellationToken ct)
     {
-        var r = await LogQuery.SearchActivityAsync(Filter, activityType, ts.Page + 1, ts.PageSize, ct);
-        return new TableData<ActivityLog> { Items = r.Items, TotalItems = r.Total };
+        try
+        {
+            var r = await LogQuery.SearchActivityAsync(Filter, activityType, ts.Page + 1, ts.PageSize, ct);
+            return new TableData<ActivityLog> { Items = r.Items, TotalItems = r.Total };
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // A newer load (filter, page or size change) replaced this one; its result is the one shown.
+            return new TableData<ActivityLog>();
+        }
     }
 
     private async Task<TableData<AppLog>> LoadAppLogs(TableState ts, CancellationToken ct)

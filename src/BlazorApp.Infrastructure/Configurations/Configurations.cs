@@ -96,6 +96,8 @@ public class CarLabRequestConfig : IEntityTypeConfiguration<CarLabRequest>
         b.Property(x => x.MakerCode).HasPrecision(18, 0);
         b.Property(x => x.ModelCode).HasPrecision(18, 0);
         b.Property(x => x.PortCode).HasPrecision(18, 0);
+        // The table's own CertificateDate column is an int holding the Hijri date (yyyyMMdd); the app uses the Gregorian one.
+        b.Property(x => x.CertificateDate).HasColumnName("CertificateDateGreg");
         b.HasIndex(x => x.CertificateNo).IsUnique();
         b.HasIndex(x => x.ChassisNo);
         b.HasIndex(x => new { x.BranchId, x.ResultStatus });
@@ -114,12 +116,3 @@ public class ApprovalDecisionConfig : IEntityTypeConfiguration<ApprovalDecision>
     }
 }
 
-public class VehicleCcrConfig : IEntityTypeConfiguration<VehicleCcr>
-{
-    public void Configure(EntityTypeBuilder<VehicleCcr> b)
-    {
-        b.Property(x => x.Vin).HasMaxLength(30);
-        b.Property(x => x.CcrNo).HasMaxLength(50);
-        b.HasIndex(x => x.Vin);
-    }
-}

@@ -7,6 +7,7 @@
 @using BlazorApp.Web.Components.Shared
 @using BlazorApp.Web.Logging
 @implements IDisposable
+@inject DataChangeNotifier Changes
 @inject IStringLocalizer<SharedResource> L
 @inject IUserStatsService UserStatsSvc
 @inject OnlineUsersTracker Online
@@ -90,7 +91,8 @@ else
 {
     <div class="dga-meta">
         <span class="dga-pill"><MudIcon Icon="@Icons.Material.Filled.Timer" Size="Size.Small" />@string.Format(L["KpiSlaTarget"].Value, HoursText(data.SlaHours))</span>
-        <span>@string.Format(L["DashUpdated"].Value, data.GeneratedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))</span>
+        @* Live: refreshed when anyone approves/rejects, and every RefreshEvery for rows added outside the app. *@
+        <span class="dga-live" title="@L["DashLiveTip"]"><span class="dga-live-dot" aria-hidden="true"></span>@L["DashLive"] · @string.Format(L["DashUpdated"].Value, data.GeneratedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture))</span>
     </div>
 
     @* ================= KPI cards ================= *@
@@ -469,6 +471,8 @@ else
             Online.Changed += OnOnlineChanged;
         }
         await Load();
+        Changes.RequestsChanged += OnRequestsChanged;
+        _ = PollAsync(poll.Token);
     }
 
     private static string Initials(string? name)
@@ -491,9 +495,65 @@ else
             : string.Format(L[days <= 10 ? "DashUsersDaysAgo" : "DashUsersDaysAgoMany"].Value, days);
     }
 
-    private void OnOnlineChanged() => _ = InvokeAsync(() => { online = Online.Snapshot(); StateHasChanged(); });
+    // Changed is raised on whichever thread caused it (another user's circuit, the demo service), which may run
+    // in another language: re-render in this page's own language.
+    private readonly CultureInfo culture = CultureInfo.CurrentCulture, uiCulture = CultureInfo.CurrentUICulture;
 
-    public void Dispose() => Online.Changed -= OnOnlineChanged;
+    private void OnOnlineChanged() => _ = InvokeAsync(() =>
+    {
+        (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (culture, uiCulture);
+        online = Online.Snapshot();
+        StateHasChanged();
+    });
+
+    // ---- live refresh ----
+    private static readonly TimeSpan RefreshEvery = TimeSpan.FromSeconds(30);
+    private readonly CancellationTokenSource poll = new();
+    private bool reloadQueued;
+
+    // Someone (any user) approved or rejected requests: reload now.
+    private void OnRequestsChanged() => _ = InvokeAsync(ReloadLiveAsync);
+
+    // New requests are written into the database by the lab system, not through this app: poll for them.
+    private async Task PollAsync(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(RefreshEvery);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(ct))
+                await InvokeAsync(ReloadLiveAsync);
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task ReloadLiveAsync()
+    {
+        if (poll.IsCancellationRequested) return;
+        // A load already running: run one more after it, so a change made during it is not missed.
+        if (loading) { reloadQueued = true; return; }
+        (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (culture, uiCulture);
+        try
+        {
+            do
+            {
+                reloadQueued = false;
+                await Load();
+            } while (reloadQueued && !poll.IsCancellationRequested);
+            StateHasChanged();
+        }
+        catch (Exception) when (!poll.IsCancellationRequested)
+        {
+            // Database briefly unreachable: keep showing the last data; the next tick tries again.
+        }
+    }
+
+    public void Dispose()
+    {
+        Online.Changed -= OnOnlineChanged;
+        Changes.RequestsChanged -= OnRequestsChanged;
+        poll.Cancel();
+        poll.Dispose();
+    }
 
     private async Task Load()
     {

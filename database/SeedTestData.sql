@@ -1,7 +1,7 @@
 /* =====================================================================
    CarLabsDB - test data
    Covers every model: Branches (already seeded by migration), Users,
-   UserBranchAuthorizations, CarLabRequests, ApprovalDecisions, VehicleCcrs.
+   UserBranchAuthorizations, CarLabRequests, ApprovalDecisions.
 
    Scenarios included:
      - Users: heads, a delegate, view-only staff, an inactive user,
@@ -10,7 +10,6 @@
        states Pending / Warn window / Overdue / Approved / Rejected,
        with and without optional fields, remarks and attachments.
      - Decisions with and without notes, fast and slow decision times.
-     - VehicleCcrs linked by VIN = ChassisNo, compliant / non-compliant.
 
    Safe to re-run: it refuses to run if Users already has rows.
    Run with UTF-8 input so the Arabic values are stored correctly:
@@ -111,7 +110,7 @@ BEGIN
          ImporterName, BusinessId, MobileNo, VehicleCardNo, VehicleCardDate,
          MakerCode, ModelCode, ManufactureYear, ColorCode, VehicleStatus, ImportTypeCode,
          PortCode, DeclarationNo, DeclarationDate, SampleNo, ResultStatus, ResultAttachment,
-         Remarks, RequestDate, CertificateDate, BranchId, CreatedUtc)
+         Remarks, RequestDate, CertificateDateGreg, BranchId, CreatedUtc)
     SELECT
         CONCAT('2026/', RIGHT('0' + CAST(@branch AS varchar(2)), 2), '/', 300000 + @i),
         CASE WHEN @i % 4 = 0 THEN NULL ELSE CONCAT('DOC-', 50000 + @i) END,
@@ -174,38 +173,6 @@ BEGIN
                 DATEADD(MINUTE, CAST(@hours * 60 AS int), @created));
     END
 
-    /* ------------------------- VehicleCcrs ------------------------ */
-    IF @i % 3 <> 0   -- ~2/3 of vehicles have a CCR record
-    BEGIN
-        INSERT INTO dbo.VehicleCcrs
-            (CcrNo, CcrIssueDate, Vin, ModelYear, ManufacturerNameEn, ManufacturerNameAr, BrandNameEn, BrandNameAr,
-             ModelNameEn, ModelNameAr, BodyStyleEn, TransmissionEn, FuelTypeEn, OriginCountryEn,
-             EngineSize, EnginePower, CylinderCount, FuelEconomy, CurbWeight, MaxCarWeight,
-             FuelEconomyCompliance, CarModelCompliance, IsLimitedEdition, IsPassed, CreatedBy, RecordedOn)
-        SELECT CONCAT('CCR-', 600000 + @i), CONVERT(nvarchar(10), DATEADD(DAY, -20, @created), 23), @vin,
-               CAST(2021 + @i % 6 AS nvarchar(4)),
-               m.mEn, m.mAr, m.bEn, m.bAr, m.modEn, m.modAr, m.body,
-               CASE WHEN @i % 4 = 0 THEN N'Manual' ELSE N'Automatic' END,
-               CASE WHEN @i % 9 = 0 THEN N'Hybrid' WHEN @i % 13 = 0 THEN N'Diesel' ELSE N'Gasoline' END,
-               m.origin, m.eng, m.pow, m.cyl,
-               CAST(9 + @i % 8 AS nvarchar(5)), CAST(1400 + @i % 600 AS nvarchar(6)), CAST(2000 + @i % 900 AS nvarchar(6)),
-               CASE WHEN @i % 11 = 0 THEN 0 ELSE 1 END,
-               CASE WHEN @passed = 0 THEN 0 ELSE 1 END,
-               CASE WHEN @i % 25 = 0 THEN 1 ELSE 0 END,
-               @passed,
-               N'seed-script',
-               DATEADD(DAY, -15, @created)
-        FROM (VALUES
-            (0, N'Mercedes-Benz', N'مرسيدس بنز', N'Mercedes-Benz', N'مرسيدس', N'Actros', N'أكتروس', N'Truck', N'Germany', N'12.8', N'450', N'6'),
-            (1, N'Toyota', N'تويوتا', N'Toyota', N'تويوتا', N'Land Cruiser', N'لاند كروزر', N'SUV', N'Japan', N'3.5', N'409', N'6'),
-            (2, N'Hyundai', N'هيونداي', N'Hyundai', N'هيونداي', N'Elantra', N'النترا', N'Sedan', N'South Korea', N'2.0', N'147', N'4'),
-            (3, N'Ford', N'فورد', N'Ford', N'فورد', N'F-150', N'إف-150', N'Pickup', N'United States', N'5.0', N'400', N'8'),
-            (4, N'BMW', N'بي إم دبليو', N'BMW', N'بي إم دبليو', N'X5', N'إكس 5', N'SUV', N'Germany', N'3.0', N'335', N'6'),
-            (5, N'Jaguar Land Rover', N'جاكوار لاند روفر', N'Land Rover', N'لاند روفر', N'Range Rover', N'رينج روفر', N'SUV', N'United Kingdom', N'3.0', N'395', N'6')
-        ) m(k, mEn, mAr, bEn, bAr, modEn, modAr, body, origin, eng, pow, cyl)
-        WHERE m.k = @i % 6;
-    END
-
     SET @i += 1;
 END
 
@@ -213,15 +180,10 @@ END
 INSERT INTO dbo.CarLabRequests (CertificateNo, ChassisNo, ResultStatus, BranchId, CreatedUtc)
 VALUES (N'2026/01/399999', N'MINIMAL0000000001', 1, 1, DATEADD(HOUR, -3, @now));
 
-/* Edge case: a VIN with a CCR record but no lab request. */
-INSERT INTO dbo.VehicleCcrs (CcrNo, Vin, ModelYear, BrandNameEn, ModelNameEn, IsPassed, CreatedBy, RecordedOn)
-VALUES (N'CCR-699999', N'ORPHANVIN00000001', N'2025', N'Kia', N'Sportage', NULL, N'seed-script', @now);
-
 COMMIT;
 
 SELECT 'Users' AS [Table], COUNT(*) AS [Rows] FROM dbo.Users
 UNION ALL SELECT 'UserRoles', COUNT(*) FROM dbo.UserRoles
 UNION ALL SELECT 'UserBranchAuthorizations', COUNT(*) FROM dbo.UserBranchAuthorizations
 UNION ALL SELECT 'CarLabRequests', COUNT(*) FROM dbo.CarLabRequests
-UNION ALL SELECT 'ApprovalDecisions', COUNT(*) FROM dbo.ApprovalDecisions
-UNION ALL SELECT 'VehicleCcrs', COUNT(*) FROM dbo.VehicleCcrs;
+UNION ALL SELECT 'ApprovalDecisions', COUNT(*) FROM dbo.ApprovalDecisions;

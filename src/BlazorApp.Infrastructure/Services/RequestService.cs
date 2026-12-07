@@ -61,7 +61,8 @@ public interface IRequestService
         ApprovalDecisionType decision, string? notes, CancellationToken ct = default);
 }
 
-public class RequestService(IDbContextFactory<AppDbContext> dbFactory, IOptions<DashboardOptions> dashboardOptions) : IRequestService
+public class RequestService(IDbContextFactory<AppDbContext> dbFactory, IOptions<DashboardOptions> dashboardOptions,
+    DataChangeNotifier changes) : IRequestService
 {
     public async Task<IReadOnlyList<AppUser>> GetActiveUsersAsync(CancellationToken ct = default)
     {
@@ -193,6 +194,7 @@ public class RequestService(IDbContextFactory<AppDbContext> dbFactory, IOptions<
             DecidedUtc = now
         }));
         await db.SaveChangesAsync(ct);
+        if (eligible.Count > 0) changes.NotifyRequestsChanged();
 
         return new DecisionResult(eligible.Count, requestIds.Count - eligible.Count);
     }

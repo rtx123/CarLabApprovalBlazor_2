@@ -13,7 +13,11 @@ public static class DependencyInjection
         // Blazor Server circuits are long-lived, so use a DbContext factory
         // and create a short-lived context per operation.
         services.AddDbContextFactory<AppDbContext>(o =>
-            o.UseSqlServer(config.GetConnectionString("Default"), s => s.EnableRetryOnFailure()));
+            o.UseSqlServer(config.GetConnectionString("Default"), s => s
+                .EnableRetryOnFailure()
+                // Queries that load several collections run as one query per collection, not one big join.
+                .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
+        services.AddSingleton<DataChangeNotifier>();
         services.AddScoped<IRequestService, RequestService>();
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IAlertService, AlertService>();

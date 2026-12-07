@@ -44,6 +44,14 @@ a {
 
 .dga-nav-link { white-space: nowrap; }
 
+/* Side menu (the user's choice): the drawer sits under the header; keep the footer clear of it. */
+@media (min-width: 960px) {
+    .dga-side-nav.dga-menu-open .saso-footer { margin-inline-start: var(--mud-drawer-width-left, 240px); }
+}
+@media (max-width: 959.98px) {
+    .dga-nav-position { display: none !important; }
+}
+
 /* Narrow desktop: make room for up to four menu links (the footer still shows who is signed in) */
 @media (max-width: 1279.98px) {
     .dga-user { display: none; }
@@ -195,6 +203,14 @@ h1:focus {
 .login-card button { width: 100%; margin-top: 24px; padding: 11px; font: inherit; font-size: 1rem; font-weight: 500; color: #fff; background: var(--dga-button-primary); border: 0; border-radius: var(--dga-radius-md); cursor: pointer; }
 .login-card button:hover { background: var(--dga-button-primary-hover); }
 .login-card button:active { background: var(--dga-button-primary-pressed); }
+.login-pw { position: relative; }
+.login-pw input { padding-inline-end: 48px; }
+.login-card .login-pw-toggle { position: absolute; top: 50%; inset-inline-end: 6px; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: 0; padding: 0; color: var(--dga-text-secondary); background: transparent; border: 0; border-radius: var(--dga-radius-md); cursor: pointer; }
+.login-card .login-pw-toggle svg { display: block; }
+.login-card .login-pw-toggle .icon-eye-off, .login-card .login-pw-toggle.is-on .icon-eye { display: none; }
+.login-card .login-pw-toggle.is-on .icon-eye-off { display: block; }
+.login-card .login-pw-toggle:hover { color: var(--dga-text-default); background: var(--dga-neutral-100); }
+.login-card .login-pw-toggle:focus-visible { outline: 3px solid var(--dga-green-200); outline-offset: 0; }
 .login-error { padding: 10px 12px; margin-bottom: 8px; font-size: .875rem; color: var(--dga-error-700); background: var(--dga-error-50); border: 1px solid var(--dga-error-200); border-radius: var(--dga-radius-md); }
 .login-field-error, .validation-message { color: var(--dga-error-700); font-size: .8rem; }
 .login-dev { padding: 10px 12px; margin-bottom: 8px; font-size: .8rem; color: var(--dga-warning-700); background: var(--dga-warning-50); border: 1px solid var(--dga-warning-200); border-radius: var(--dga-radius-md); }
@@ -680,3 +696,39 @@ h1:focus {
     .ux-last { display: none; }
 }
 @media (max-width: 599.98px) { .ux { padding: 16px; } }
+
+/* Location permission gate (js/activity.js): covers the app until the user allows location. */
+.location-gate {
+    position: fixed; inset: 0; z-index: 3000;
+    display: flex; align-items: center; justify-content: center; padding: 1rem;
+    background: rgba(15, 23, 42, .72); backdrop-filter: blur(4px);
+}
+.location-gate[hidden] { display: none; }
+.location-gate__box {
+    max-width: 440px; width: 100%; padding: 2rem 1.5rem; text-align: center;
+    background: #fff; color: var(--dga-text-default, #161616);
+    border-radius: var(--dga-radius-lg, 12px); box-shadow: 0 20px 50px rgba(0, 0, 0, .3);
+}
+.location-gate__icon { width: 56px; height: 56px; color: #d92d20; margin-bottom: .5rem; }
+.location-gate__box h2 { margin: 0 0 .75rem; font-size: 1.25rem; font-weight: 700; }
+.location-gate__box p { margin: 0 0 .75rem; line-height: 1.6; }
+.location-gate__hint { color: var(--dga-text-secondary, #555); font-size: .9rem; }
+.location-gate__btn {
+    margin-top: .5rem; padding: .6rem 1.5rem; border: 0; cursor: pointer; font: inherit; font-weight: 600;
+    color: #fff; background: var(--dga-button-primary, #1b8354); border-radius: var(--dga-radius-md, 8px);
+}
+.location-gate__btn:hover { background: var(--dga-button-primary-hover, #166a45); }
+
+/* Dashboard live-refresh indicator (Home.razor). */
+.dga-live {
+    display: inline-flex; align-items: center; gap: .4rem;
+}
+.dga-live-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: #12b76a;
+    box-shadow: 0 0 0 0 rgba(18, 183, 106, .6); animation: dga-live-pulse 2s infinite;
+}
+@keyframes dga-live-pulse {
+    70% { box-shadow: 0 0 0 6px rgba(18, 183, 106, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(18, 183, 106, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .dga-live-dot { animation: none; } }
