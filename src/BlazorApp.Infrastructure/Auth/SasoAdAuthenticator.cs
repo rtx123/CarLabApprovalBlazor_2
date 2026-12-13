@@ -37,7 +37,9 @@ public class SasoAdAuthenticator(HttpClient http, IOptions<AdOptions> options, I
                 "AD check (POST {Host}/ActiveDirectory/IsAuthenticated) returned HTTP {Status}",
                 new Uri(o.AdBaseUrl).Host, (int)res.StatusCode);
 
-            if (res.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.BadRequest)
+            // The SASO API answers 404 (not 401) when the user name or password is wrong.
+            if (res.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
+                or HttpStatusCode.BadRequest or HttpStatusCode.NotFound)
                 return null;
             res.EnsureSuccessStatusCode();
 

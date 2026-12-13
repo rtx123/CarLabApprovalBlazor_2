@@ -34,7 +34,8 @@ public class UserStatsService(IDbContextFactory<AppDbContext> dbFactory) : IUser
         var total = await db.Users.CountAsync(ct);
         var active = await db.Users.CountAsync(u => u.IsActive, ct);
 
-        var decisions = db.ApprovalDecisions.AsNoTracking();
+        // Resends to Customs are copies of an approval, not new decisions.
+        var decisions = db.ApprovalDecisions.AsNoTracking().Where(x => x.ResentUserID == null);
         if (days is int d) { var from = DateTime.UtcNow.AddDays(-d); decisions = decisions.Where(x => x.DecidedUtc >= from); }
         if (branchId is int b) decisions = decisions.Where(x => x.CarLabRequest!.BranchId == b);
         if (result is ResultStatus r) decisions = decisions.Where(x => x.CarLabRequest!.ResultStatus == r);

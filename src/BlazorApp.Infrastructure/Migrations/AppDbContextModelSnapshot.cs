@@ -17,7 +17,7 @@ namespace BlazorApp.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -247,6 +247,9 @@ namespace BlazorApp.Infrastructure.Migrations
                     b.Property<int>("CarLabRequestId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("CustomSentTime")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("DecidedUtc")
                         .HasColumnType("datetime2");
 
@@ -256,6 +259,14 @@ namespace BlazorApp.Infrastructure.Migrations
                     b.Property<string>("Notes")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int?>("ResentUserID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SentToCustomsStatus")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<int>("UserId")
                         .HasColumnType("int");
@@ -972,6 +983,76 @@ namespace BlazorApp.Infrastructure.Migrations
                     b.ToTable("InspectionResults");
                 });
 
+            modelBuilder.Entity("BlazorApp.Domain.Entities.InspectionResultHeader", b =>
+                {
+                    b.Property<int>("CarLabRequestId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly?>("ApplicationDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ApplicationNo")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<short?>("ApplicationYear")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("BrandName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CarType")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ChassisNo")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("ColorName")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateOnly?>("ConformityCarDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ConformityCarNo")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateOnly?>("CustomsLetterDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("DefectTypeRemark")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateOnly?>("ExpiryDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ModelName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("OwnerName")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<short?>("ProdYear")
+                        .HasColumnType("smallint");
+
+                    b.Property<int?>("RefuseType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SadadBillNo")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("CarLabRequestId");
+
+                    b.ToTable("InspectionResultHeaders", (string)null);
+                });
+
             modelBuilder.Entity("BlazorApp.Domain.Entities.Role", b =>
                 {
                     b.Property<int>("Id")
@@ -1090,6 +1171,51 @@ namespace BlazorApp.Infrastructure.Migrations
                     b.ToTable("UserRoles");
                 });
 
+            modelBuilder.Entity("BlazorApp.Domain.Entities.WorkerLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("FinishedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("JobName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("RowsDeleted")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RowsInserted")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RowsRead")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RowsUpdated")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Success")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("WorkerLog", null, t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
             modelBuilder.Entity("BlazorApp.Domain.Entities.AppUser", b =>
                 {
                     b.HasOne("BlazorApp.Domain.Entities.Branch", "Branch")
@@ -1148,6 +1274,15 @@ namespace BlazorApp.Infrastructure.Migrations
                     b.Navigation("CarLabRequest");
 
                     b.Navigation("InspectionItem");
+                });
+
+            modelBuilder.Entity("BlazorApp.Domain.Entities.InspectionResultHeader", b =>
+                {
+                    b.HasOne("BlazorApp.Domain.Entities.CarLabRequest", null)
+                        .WithOne()
+                        .HasForeignKey("BlazorApp.Domain.Entities.InspectionResultHeader", "CarLabRequestId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("BlazorApp.Domain.Entities.UserBranchAuthorization", b =>

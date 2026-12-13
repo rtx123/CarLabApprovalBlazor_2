@@ -101,25 +101,22 @@ else
             <MudTh><MudTableSortLabel T="RequestRow" SortLabel="@nameof(RequestSort.LabResult)">@L["ColLabResult"]</MudTableSortLabel></MudTh>
             <MudTh><MudTableSortLabel T="RequestRow" SortLabel="@nameof(RequestSort.Status)">@L["ColStatus"]</MudTableSortLabel></MudTh>
             <MudTh Style="width:64px">@L["ColPdf"]</MudTh>
+            <MudTh Style="width:80px">@L["ColTimeline"]</MudTh>
+            <MudTh>@L["ColCustomsStatus"]</MudTh>
         </HeaderContent>
         <RowTemplate>
             @if (canApprove)
             {
-                var mark = choices.TryGetValue(context.Id, out var m) ? (ApprovalDecisionType?)m : null;
+                @* Decided rows keep their boxes, ticked to show the decision, but locked. *@
+                var mark = choices.TryGetValue(context.Id, out var m) ? (ApprovalDecisionType?)m : context.Decision;
                 var pending = context.Decision is null;
                 <MudTd Style="text-align:center">
-                    @if (pending)
-                    {
-                        <MudCheckBox T="bool" Value="mark == ApprovalDecisionType.Approved" Dense="true"
-                                     ValueChanged="v => SetMark(context.Id, ApprovalDecisionType.Approved, v)" />
-                    }
+                    <MudCheckBox T="bool" Value="mark == ApprovalDecisionType.Approved" Dense="true" Disabled="!pending"
+                                 ValueChanged="v => SetMark(context.Id, ApprovalDecisionType.Approved, v)" />
                 </MudTd>
                 <MudTd Style="text-align:center">
-                    @if (pending)
-                    {
-                        <MudCheckBox T="bool" Value="mark == ApprovalDecisionType.Rejected" Dense="true"
-                                     ValueChanged="v => SetMark(context.Id, ApprovalDecisionType.Rejected, v)" />
-                    }
+                    <MudCheckBox T="bool" Value="mark == ApprovalDecisionType.Rejected" Dense="true" Disabled="!pending"
+                                 ValueChanged="v => SetMark(context.Id, ApprovalDecisionType.Rejected, v)" />
                 </MudTd>
             }
             <MudTd DataLabel="@L["ColCertificate"]">@context.CertificateNo</MudTd>
@@ -153,6 +150,35 @@ else
                     <MudIconButton Icon="@Icons.Material.Filled.PictureAsPdf" Size="Size.Small" Color="Color.Primary"
                                    aria-label="@L["PdfView"]" OnClick="() => ShowPdf(context)" />
                 </MudTooltip>
+            </MudTd>
+            <MudTd DataLabel="@L["ColTimeline"]">
+                @if (context.Decision is not null)
+                {
+                    <MudTooltip Text="@L["TimelineView"]">
+                        <MudIconButton Icon="@Icons.Material.Filled.AccessTime" Size="Size.Small" Color="Color.Primary"
+                                       aria-label="@L["TimelineView"]" OnClick="() => ShowTimeline(context)" />
+                    </MudTooltip>
+                }
+            </MudTd>
+            <MudTd DataLabel="@L["ColCustomsStatus"]">
+                @if (context.Customs != CustomsRowStatus.None)
+                {
+                    <MudChip T="string" Size="Size.Small" Class="@("dga-tag " + CustomsClass(context.Customs))">@L["Customs" + context.Customs]</MudChip>
+                    @if (context.Customs is CustomsRowStatus.Sent or CustomsRowStatus.Resent && context.CustomSentUtc is DateTime sent)
+                    {
+                        <MudText Typo="Typo.caption" Class="d-block"><bdi dir="ltr">@sent.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</bdi></MudText>
+                    }
+                    @* Resend is only offered once the last send went through; while one is queued the chip says so. *@
+                    @if (context.CanResend && canApprove)
+                    {
+                        <MudButton Variant="Variant.Filled" Size="Size.Small" Color="Color.Warning" Class="d-block mt-1"
+                                   Style="border-radius:999px;text-transform:none;font-weight:600;padding-inline:12px"
+                                   StartIcon="@Icons.Material.Filled.Sync" Disabled="busy"
+                                   OnClick="() => ResendToCustoms(context)">
+                            @L["ResendToCustoms"]
+                        </MudButton>
+                    }
+                }
             </MudTd>
         </RowTemplate>
         <NoRecordsContent>
@@ -196,6 +222,13 @@ else
         var h = WaitHours(r);
         return h > sla ? "dga-tag--error" : h >= sla - warn ? "dga-tag--warning" : "dga-tag--neutral";
     }
+
+    private static string CustomsClass(CustomsRowStatus s) => s switch
+    {
+        CustomsRowStatus.Sent or CustomsRowStatus.Resent => "dga-tag--success",
+        CustomsRowStatus.ResendPending => "dga-tag--warning",
+        _ => "dga-tag--neutral"
+    };
 
     private static bool IsArabic => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
     private static string BranchName(string ar, string? en) => IsArabic || string.IsNullOrWhiteSpace(en) ? ar : en;
@@ -304,6 +337,51 @@ else
                 { x => x.FallbackText, L["PdfFallback"].Value }
             },
             new DialogOptions { CloseOnEscapeKey = true, MaxWidth = MaxWidth.ExtraLarge, FullWidth = true });
+    }
+
+    private async Task ShowTimeline(RequestRow row)
+    {
+        var title = string.Format(L["TimelineTitle"].Value, row.CertificateNo);
+        var entries = await RequestSvc.GetTimelineAsync(userId, row.Id);
+        await DialogService.ShowAsync<TimelineDialog>(title,
+            new DialogParameters<TimelineDialog>
+            {
+                { x => x.Title, title },
+                { x => x.Entries, entries }
+            },
+            new DialogOptions { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small, FullWidth = true });
+    }
+
+    private async Task ResendToCustoms(RequestRow row)
+    {
+        var title = L["ResendToCustoms"].Value;
+        var dialog = await DialogService.ShowAsync<ConfirmDecisionDialog>(
+            title,
+            new DialogParameters<ConfirmDecisionDialog>
+            {
+                { x => x.Title, title },
+                { x => x.Message, string.Format(L["ResendMessage"].Value, row.CertificateNo) },
+                { x => x.ConfirmText, title },
+                { x => x.CancelText, L["DialogCancel"].Value },
+                { x => x.ConfirmColor, Color.Primary }
+            },
+            new DialogOptions { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small, FullWidth = true });
+        if ((await dialog.Result)?.Canceled != false) return;
+
+        busy = true;
+        try
+        {
+            var result = await RequestSvc.ResendToCustomsAsync(userId, row.Id);
+            var (key, severity) = result switch
+            {
+                ResendResult.Queued => ("ToastResendQueued", Severity.Success),
+                ResendResult.NotAllowed => ("ErrResendNotAllowed", Severity.Error),
+                _ => ("ErrResendNotEligible", Severity.Warning)
+            };
+            Snackbar.Add(L[key].Value, severity);
+            if (table is not null) await table.ReloadServerData();
+        }
+        finally { busy = false; }
     }
 
     // Ticking one box of a row replaces the other; unticking removes the mark.

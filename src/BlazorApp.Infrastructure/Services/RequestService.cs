@@ -35,7 +35,30 @@ public record RequestRow(
     ApprovalDecisionType? Decision,
     string? DecidedBy,
     DateTime? DecidedUtc,
-    DateTime CreatedUtc);
+    DateTime CreatedUtc,
+    bool CanResend,
+    bool ResendPending,
+    bool AnySent,
+    bool AnyUnsent,
+    bool HasResend,
+    DateTime? CustomSentUtc)
+{
+    /// <summary>Customs state of an approved request; None for requests that are not approved.</summary>
+    public CustomsRowStatus Customs =>
+        Decision != ApprovalDecisionType.Approved ? CustomsRowStatus.None
+        : AnyUnsent ? (HasResend ? CustomsRowStatus.ResendPending : CustomsRowStatus.NotSent)
+        : AnySent ? (HasResend ? CustomsRowStatus.Resent : CustomsRowStatus.Sent)
+        : CustomsRowStatus.NotSent;
+}
+
+public enum CustomsRowStatus { None, NotSent, Sent, ResendPending, Resent }
+
+public enum ResendResult { Queued, NotAllowed, NotEligible }
+
+public enum TimelineStep { Received, Approved, Rejected, ResendRequested, SentToCustoms, WaitingForCustoms }
+
+/// <summary>One step in a request's history. Utc is null when the time is not recorded.</summary>
+public record TimelineEntry(TimelineStep Step, DateTime? Utc, string? UserName = null, string? Email = null, string? Notes = null);
 
 public record PagedResult<T>(IReadOnlyList<T> Items, int Total, int Page, int PageSize)
 {
@@ -59,6 +82,13 @@ public interface IRequestService
     Task<PagedResult<RequestRow>> SearchAsync(RequestQuery query, CancellationToken ct = default);
     Task<DecisionResult> DecideAsync(int userId, IReadOnlyCollection<int> requestIds,
         ApprovalDecisionType decision, string? notes, CancellationToken ct = default);
+
+    /// <summary>Queues an approved request, already sent to Customs, to be sent again: adds a copy of its first
+    /// approval as "not sent", recording who asked for it.</summary>
+    Task<ResendResult> ResendToCustomsAsync(int userId, int requestId, CancellationToken ct = default);
+
+    /// <summary>History of a request, oldest step first. Empty if the user is not authorized for its branch.</summary>
+    Task<IReadOnlyList<TimelineEntry>> GetTimelineAsync(int userId, int requestId, CancellationToken ct = default);
 }
 
 public class RequestService(IDbContextFactory<AppDbContext> dbFactory, IOptions<DashboardOptions> dashboardOptions,
@@ -125,7 +155,15 @@ public class RequestService(IDbContextFactory<AppDbContext> dbFactory, IOptions<
                 r.Decisions.OrderByDescending(d => d.DecidedUtc).Select(d => (ApprovalDecisionType?)d.Decision).FirstOrDefault(),
                 r.Decisions.OrderByDescending(d => d.DecidedUtc).Select(d => d.User!.UserName).FirstOrDefault(),
                 r.Decisions.OrderByDescending(d => d.DecidedUtc).Select(d => (DateTime?)d.DecidedUtc).FirstOrDefault(),
-                r.CreatedUtc))
+                r.CreatedUtc,
+                // Sent at least once, with nothing still waiting to be sent.
+                r.Decisions.Any(d => d.Decision == ApprovalDecisionType.Approved && d.SentToCustomsStatus == CustomsSendStatus.Sent)
+                    && !r.Decisions.Any(d => d.Decision == ApprovalDecisionType.Approved && d.SentToCustomsStatus == CustomsSendStatus.NotSent),
+                r.Decisions.Any(d => d.ResentUserID != null && d.SentToCustomsStatus == CustomsSendStatus.NotSent),
+                r.Decisions.Any(d => d.Decision == ApprovalDecisionType.Approved && d.SentToCustomsStatus == CustomsSendStatus.Sent),
+                r.Decisions.Any(d => d.Decision == ApprovalDecisionType.Approved && d.SentToCustomsStatus == CustomsSendStatus.NotSent),
+                r.Decisions.Any(d => d.Decision == ApprovalDecisionType.Approved && d.ResentUserID != null),
+                r.Decisions.Where(d => d.SentToCustomsStatus == CustomsSendStatus.Sent).Max(d => d.CustomSentTime)))
             .ToListAsync(ct);
 
         return new PagedResult<RequestRow>(items, total, page, size);
@@ -197,5 +235,91 @@ public class RequestService(IDbContextFactory<AppDbContext> dbFactory, IOptions<
         if (eligible.Count > 0) changes.NotifyRequestsChanged();
 
         return new DecisionResult(eligible.Count, requestIds.Count - eligible.Count);
+    }
+
+    public async Task<ResendResult> ResendToCustomsAsync(int userId, int requestId, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+
+        // Same rights as approving: an approver role, and authorization for the request's branch.
+        var canApprove = await db.Users.AnyAsync(u => u.Id == userId && u.IsActive
+            && u.Roles.Any(r => r.Role!.CanApprove), ct);
+        var inBranch = await db.CarLabRequests.AnyAsync(r => r.Id == requestId
+            && db.UserBranchAuthorizations.Any(a => a.UserId == userId && a.BranchId == r.BranchId), ct);
+        if (!canApprove || !inBranch) return ResendResult.NotAllowed;
+
+        var approvals = await db.ApprovalDecisions.AsNoTracking()
+            .Where(d => d.CarLabRequestId == requestId && d.Decision == ApprovalDecisionType.Approved)
+            .OrderBy(d => d.DecidedUtc).ThenBy(d => d.Id)
+            .ToListAsync(ct);
+
+        // Re-check on the server: someone else may have pressed Resend since the page was loaded.
+        if (!approvals.Any(d => d.SentToCustomsStatus == CustomsSendStatus.Sent)
+            || approvals.Any(d => d.SentToCustomsStatus == CustomsSendStatus.NotSent))
+            return ResendResult.NotEligible;
+
+        var first = approvals[0];
+        db.ApprovalDecisions.Add(new ApprovalDecision
+        {
+            CarLabRequestId = first.CarLabRequestId,
+            UserId = first.UserId,
+            Decision = first.Decision,
+            Notes = first.Notes,
+            DecidedUtc = first.DecidedUtc,
+            SentToCustomsStatus = CustomsSendStatus.NotSent,
+            ResentUserID = userId
+        });
+        await db.SaveChangesAsync(ct);
+        changes.NotifyRequestsChanged();
+
+        return ResendResult.Queued;
+    }
+
+    public async Task<IReadOnlyList<TimelineEntry>> GetTimelineAsync(int userId, int requestId, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+
+        var request = await db.CarLabRequests.AsNoTracking()
+            .Where(r => r.Id == requestId
+                && db.UserBranchAuthorizations.Any(a => a.UserId == userId && a.BranchId == r.BranchId))
+            .Select(r => new { r.CreatedUtc })
+            .FirstOrDefaultAsync(ct);
+        if (request is null) return [];
+
+        // The original decision first, then each resend in the order it was asked for.
+        var decisions = (await db.ApprovalDecisions.AsNoTracking().Include(d => d.User)
+                .Where(d => d.CarLabRequestId == requestId)
+                .ToListAsync(ct))
+            .OrderBy(d => d.ResentUserID != null).ThenBy(d => d.Id)
+            .ToList();
+
+        var resenderIds = decisions.Where(d => d.ResentUserID != null).Select(d => d.ResentUserID!.Value).Distinct().ToList();
+        var resenders = await db.Users.AsNoTracking().Where(u => resenderIds.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, ct);
+
+        var timeline = new List<TimelineEntry> { new(TimelineStep.Received, request.CreatedUtc) };
+        foreach (var d in decisions)
+        {
+            // Who the following Customs step belongs to: the approver, or whoever asked for the resend.
+            AppUser? by;
+            if (d.ResentUserID is int resenderId)
+            {
+                by = resenders.GetValueOrDefault(resenderId);
+                // A resend copies the original DecidedUtc, so the time it was asked for is not recorded.
+                timeline.Add(new(TimelineStep.ResendRequested, null, by?.UserName, by?.Email));
+            }
+            else
+            {
+                by = d.User;
+                var step = d.Decision == ApprovalDecisionType.Approved ? TimelineStep.Approved : TimelineStep.Rejected;
+                timeline.Add(new(step, d.DecidedUtc, by?.UserName, by?.Email, d.Notes));
+            }
+
+            if (d.SentToCustomsStatus == CustomsSendStatus.Sent)
+                timeline.Add(new(TimelineStep.SentToCustoms, d.CustomSentTime, by?.UserName, by?.Email));
+            else if (d.Decision == ApprovalDecisionType.Approved)
+                timeline.Add(new(TimelineStep.WaitingForCustoms, null));
+        }
+        return timeline;
     }
 }

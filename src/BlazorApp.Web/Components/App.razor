@@ -1,5 +1,6 @@
 ﻿@using System.Globalization
 @inject IStringLocalizer<SharedResource> L
+@inject IConfiguration Config
 <!DOCTYPE html>
 <html lang="@CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" dir="@(CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? "rtl" : "ltr")">
 
@@ -26,8 +27,9 @@
 <body data-signed-in="@(HttpContext.User.Identity?.IsAuthenticated == true ? "1" : "0")">
     <Routes @rendermode="PageRenderMode" SideMenu="SideMenu" />
     <ReconnectModal />
-    @* Shown by js/activity.js while a signed-in user has not allowed location access: the app is blocked until they do. *@
-    @if (HttpContext.User.Identity?.IsAuthenticated == true)
+    @* Shown by js/activity.js while a signed-in user has not allowed location access: the app is blocked until they do.
+       Left out when Location:Required is false, so the location is still asked for and logged but nothing is blocked. *@
+    @if (HttpContext.User.Identity?.IsAuthenticated == true && Config.GetValue("Location:Required", true))
     {
         <div id="location-gate" class="location-gate" role="alertdialog" aria-modal="true" aria-labelledby="location-gate-title" hidden>
             <div class="location-gate__box">

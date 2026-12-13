@@ -1,0 +1,100 @@
+@* History of one request: received, decision, sending to Customs and any resends, with who did each step. *@
+@using System.Globalization
+@using BlazorApp.Infrastructure.Services
+@inject IStringLocalizer<SharedResource> L
+
+<MudDialog Class="dga-modal">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@Title</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudTimeline TimelinePosition="TimelinePosition.End" Class="tl">
+            @{ DateTime? prev = null; }
+            @foreach (var e in Entries)
+            {
+                var tone = Tone(e.Step);
+                <MudTimelineItem Color="StepColor(e.Step)" Variant="Variant.Filled" Size="Size.Medium" Class="tl-item">
+                    <ItemDot>
+                        <MudAvatar Size="Size.Small" Color="StepColor(e.Step)" Variant="Variant.Filled">
+                            <MudIcon Icon="@StepIcon(e.Step)" Size="Size.Small" />
+                        </MudAvatar>
+                    </ItemDot>
+                    <ItemContent>
+                        <div class="tl-card tl-card--@tone">
+                            <div class="tl-head">
+                                <span class="tl-title">@L["Timeline" + e.Step]</span>
+                            </div>
+                            @if (e.Utc is DateTime utc)
+                            {
+                                <div class="tl-time">
+                                    <bdi dir="ltr">@utc.ToLocalTime().ToString("yyyy-MM-dd  HH:mm:ss", CultureInfo.InvariantCulture)</bdi>
+                                    @if (prev is DateTime p && utc >= p)
+                                    {
+                                        <span class="tl-gap">+ @DurationFormat.Format((utc - p).TotalHours, L)</span>
+                                    }
+                                </div>
+                                prev = utc;
+                            }
+                            @if (e.UserName is not null)
+                            {
+                                <div class="tl-user">
+                                    <MudAvatar Size="Size.Small" Class="tl-avatar">@Initial(e.UserName)</MudAvatar>
+                                    <div>
+                                        <div class="tl-user-name">@e.UserName</div>
+                                        @if (!string.IsNullOrWhiteSpace(e.Email))
+                                        {
+                                            <div class="tl-user-mail"><bdi dir="ltr">@e.Email</bdi></div>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(e.Notes))
+                            {
+                                <div class="tl-notes"><strong>@L["TimelineNotes"]:</strong> @e.Notes</div>
+                            }
+                        </div>
+                    </ItemContent>
+                </MudTimelineItem>
+            }
+        </MudTimeline>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Outlined" Color="Color.Default" OnClick="() => MudDialog.Close()">@L["PdfClose"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public IReadOnlyList<TimelineEntry> Entries { get; set; } = [];
+
+    private static Color StepColor(TimelineStep step) => step switch
+    {
+        TimelineStep.Approved or TimelineStep.SentToCustoms => Color.Success,
+        TimelineStep.Rejected => Color.Error,
+        TimelineStep.ResendRequested or TimelineStep.WaitingForCustoms => Color.Warning,
+        _ => Color.Default
+    };
+
+    // Class suffix used by the card/icon styling (app.css, .tl-*).
+    private static string Tone(TimelineStep step) => step switch
+    {
+        TimelineStep.Approved or TimelineStep.SentToCustoms => "ok",
+        TimelineStep.Rejected => "bad",
+        TimelineStep.ResendRequested or TimelineStep.WaitingForCustoms => "warn",
+        _ => "neutral"
+    };
+
+    private static string StepIcon(TimelineStep step) => step switch
+    {
+        TimelineStep.Received => Icons.Material.Filled.Inbox,
+        TimelineStep.Approved => Icons.Material.Filled.CheckCircle,
+        TimelineStep.Rejected => Icons.Material.Filled.Cancel,
+        TimelineStep.ResendRequested => Icons.Material.Filled.Sync,
+        TimelineStep.SentToCustoms => Icons.Material.Filled.Send,
+        _ => Icons.Material.Filled.HourglassTop
+    };
+
+    private static string Initial(string name) => name.Length == 0 ? "?" : name[..1].ToUpperInvariant();
+}

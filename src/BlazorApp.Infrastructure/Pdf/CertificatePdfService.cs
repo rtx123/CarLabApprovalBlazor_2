@@ -44,7 +44,10 @@ public class CertificatePdfService(IDbContextFactory<AppDbContext> dbFactory) : 
         var items = await db.InspectionItems.AsNoTracking()
             .OrderBy(i => i.Section).ThenBy(i => i.SortOrder).ToListAsync(ct);
 
-        var data = new CertData(r, items, r.Inspection.ToDictionary(x => x.InspectionItemId), decision);
+        var header = await db.InspectionResultHeaders.AsNoTracking()
+            .FirstOrDefaultAsync(h => h.CarLabRequestId == requestId, ct);
+
+        var data = new CertData(r, items, r.Inspection.ToDictionary(x => x.InspectionItemId), decision, header);
         var bytes = CertificateRenderer.Render(data);
         var safeName = string.Concat(r.CertificateNo.Select(c => char.IsLetterOrDigit(c) ? c : '-'));
         return new PdfFile(bytes, $"certificate-{safeName}.pdf");
@@ -57,7 +60,8 @@ internal record CertData(
     CarLabRequest Request,
     IReadOnlyList<InspectionItem> Items,
     IReadOnlyDictionary<int, InspectionResult> Results,
-    DecisionInfo? Decision);
+    DecisionInfo? Decision,
+    InspectionResultHeader? Header);
 
 /// <summary>Draws the one-page A4 inspection certificate (Arabic, right-to-left) with Skia; HarfBuzz shapes the text.
 /// Mixed Arabic / Latin / digit strings are split into direction runs and laid out right to left (see <see cref="Bidi"/>).</summary>
@@ -155,6 +159,8 @@ internal static class CertificateRenderer
         var passed = r.ResultStatus == ResultStatus.Passed;
         var branchAr = r.Branch?.NameAr ?? "";
         var branchEn = r.Branch?.NameEn ?? "";
+        // Header values come from InspectionResultHeaders; a null there falls back to the request's own field.
+        var h = d.Header;
 
         // ───────────── Header band ─────────────
         pen.Fill(0, 0, W, 62, Green);
@@ -181,10 +187,10 @@ internal static class CertificateRenderer
         pen.Round(M + resultW + 8, y, CW - resultW - 8, metaH, 6, Panel);
         var facts = new (string Label, string? Value, SKColor Color)[]
         {
-            ("رقم الشهادة", r.CertificateNo, Ink),
-            ("رقم طلب الفحص", r.RequestNo, Ink),
-            ("تاريخ الإصدار", HijriDate(r.CertificateDate), Ink),
-            ("تنتهي الصلاحية", Expiry(r), FailFg),
+            ("رقم الشهادة", h?.ConformityCarNo ?? r.CertificateNo, Ink),
+            ("رقم طلب الفحص", h?.ApplicationNo ?? r.RequestNo, Ink),
+            ("تاريخ الإصدار", HijriDate(h?.ConformityCarDate) ?? HijriDate(r.CertificateDate), Ink),
+            ("تنتهي الصلاحية", HijriDate(h?.ExpiryDate) ?? Expiry(r), FailFg),
         };
         var cellW = (CW - resultW - 8) / facts.Length;
         for (var i = 0; i < facts.Length; i++)
@@ -206,17 +212,17 @@ internal static class CertificateRenderer
         string? Join(params string?[] parts) { var p = parts.Where(s => !string.IsNullOrWhiteSpace(s)).ToArray(); return p.Length == 0 ? null : string.Join("  ·  ", p); }
         var rightFields = new (string, string?)[]
         {
-            ("اسم المستورد", r.ImporterName),
-            ("رقم الهيكل", r.ChassisNo),
-            ("الماركة", r.BrandName),
-            ("الطراز", r.ModelName),
+            ("اسم المستورد", h?.OwnerName ?? r.ImporterName),
+            ("رقم الهيكل", h?.ChassisNo ?? r.ChassisNo),
+            ("الماركة", h?.BrandName ?? r.BrandName),
+            ("الطراز", h?.ModelName ?? r.ModelName),
         };
         var leftFields = new (string, string?)[]
         {
             ("رقم بيان الاستيراد", Join(r.DeclarationNo?.ToString(CultureInfo.InvariantCulture), HijriDate(r.DeclarationDate))),
-            ("نوع المركبة", Join(r.VehicleType, CategoryAr(r.Category))),
-            ("الموديل", r.ManufactureYear?.ToString(CultureInfo.InvariantCulture)),
-            ("اللون", r.ColorName),
+            ("نوع المركبة", Join(h?.CarType ?? r.VehicleType, CategoryAr(r.Category))),
+            ("الموديل", (h?.ProdYear ?? r.ManufactureYear)?.ToString(CultureInfo.InvariantCulture)),
+            ("اللون", h?.ColorName ?? r.ColorName),
         };
         const float fieldH = 18, labelW = 84, gap = 8;
         var halfW = (CW - gap) / 2;
@@ -228,25 +234,31 @@ internal static class CertificateRenderer
         pen.SectionBar(M, y, CW, "حالة المركبة", "Vehicle condition");
         y += 18;
         pen.Stroke(M, y, CW, 46, 0, Line);
+        // Damage type comes from the header's RefuseType code (1-8); no code means no chip is selected.
         var x = W - M - 8;
-        foreach (var (cond, label) in new[] { (VehicleCondition.Conforming, "مطابقة"), (VehicleCondition.Repaired, "إعادة إصلاح"), (VehicleCondition.NonConforming, "غير مطابقة") })
-        {
-            var on = r.Condition == cond;
-            var (fg, bg) = cond switch { VehicleCondition.Conforming => (PassFg, PassBg), VehicleCondition.Repaired => (WarnFg, WarnBg), _ => (FailFg, FailBg) };
-            x = pen.Chip(x, y + 5, label, on, fg, bg, 9) - 5;
-        }
-        var note = Join(r.RepairFaultType is { Length: > 0 } f ? $"نوع الخلل: {f}" : null, r.ConditionNotes);
-        if (note is not null)
-            pen.Text(note, x - 6, y + 17, Align.Right, 8, true, r.Condition == VehicleCondition.NonConforming ? FailFg : WarnFg, x - 6 - (M + 8));
-        x = W - M - 8;
-        pen.Text("نوع الضرر:", x, y + 37, Align.Right, 7.5f, false, Muted);
+        pen.Text("نوع الضرر:", x, y + 14, Align.Right, 7.5f, false, Muted);
         x -= pen.Width("نوع الضرر:", 7.5f, false) + 8;
-        foreach (var (flag, label) in new[] {
-            (DamageTypes.Police, "بوليسية"), (DamageTypes.Limousine, "ليموزين"), (DamageTypes.Flooded, "غرق"), (DamageTypes.Armored, "مصفحة"),
-            (DamageTypes.Crashed, "مصدومة"), (DamageTypes.Modified, "معدلة"), (DamageTypes.Salvage, "Salvage"), (DamageTypes.Other, "أخرى") })
+        foreach (var (code, label) in new[] {
+            (1, "بوليسية"), (2, "ليموزين"), (3, "غرق"), (4, "مصفحة"),
+            (5, "مصدومة"), (6, "معدلة"), (7, "Salvage"), (8, "أخرى") })
         {
-            x = pen.Chip(x, y + 26, label, r.DamageTypes.HasFlag(flag), FailFg, FailBg, 7.5f, small: true) - 4;
+            x = pen.Chip(x, y + 3, label, h?.RefuseType == code, FailFg, FailBg, 7.5f, small: true) - 4;
         }
+        // Notes box below the damage type, filled from the header's DefectTypeRemark.
+        // The box is as tall as its text (1 or 2 lines at 8pt). It never takes more than two lines, so the
+        // condition block keeps its 46px height and the rest of the page does not move.
+        x = W - M - 14;
+        var noteLabelW = pen.Width("ملاحظات:", 7.5f, false) + 8;
+        var remark = h?.DefectTypeRemark?.ReplaceLineEndings(" ").Trim();
+        var noteWidth = x - noteLabelW - (M + 14);
+        var noteLines = string.IsNullOrEmpty(remark) ? new List<string> { "—" } : pen.Wrap(remark, 8, false, noteWidth, 2);
+        const float noteLineH = 9.5f;
+        var boxTop = y + 19;
+        var noteBoxH = noteLines.Count * noteLineH + 6;
+        pen.Stroke(M + 8, boxTop, CW - 16, noteBoxH, 4, Line);
+        pen.Text("ملاحظات:", x, boxTop + 12, Align.Right, 7.5f, false, Muted);
+        for (var i = 0; i < noteLines.Count; i++)
+            pen.Text(noteLines[i], x - noteLabelW, boxTop + 12 + i * noteLineH, Align.Right, 8, false, Ink, noteWidth);
         y += 46 + 10;
 
         // ───────────── Checklist (two columns) ─────────────
@@ -368,6 +380,26 @@ internal static class CertificateRenderer
 
         public float Width(string text, float size, bool isBold) =>
             Bidi.Runs(text).Sum(run => RunWidth(run.Text, size, isBold));
+
+        /// <summary>Splits text into at most <paramref name="maxLines"/> lines that each fit <paramref name="maxWidth"/>.
+        /// When text is left over, the last line ends with "…".</summary>
+        public List<string> Wrap(string text, float size, bool isBold, float maxWidth, int maxLines)
+        {
+            var lines = new List<string>();
+            var cur = "";
+            var overflow = false;
+            foreach (var word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var cand = cur.Length == 0 ? word : cur + " " + word;
+                if (cur.Length == 0 || Width(cand, size, isBold) <= maxWidth) { cur = cand; continue; }
+                lines.Add(cur);
+                if (lines.Count == maxLines) { overflow = true; cur = ""; break; }
+                cur = word;
+            }
+            if (cur.Length > 0) lines.Add(cur);
+            if (overflow) lines[^1] += "…";
+            return lines;
+        }
 
         /// <summary>Draws text with direction runs placed in visual order. Shrinks the font (down to 75%)
         /// and then truncates so it never exceeds <paramref name="maxWidth"/>. Returns the far edge (for Left: right end).</summary>

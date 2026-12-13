@@ -14,6 +14,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ApprovalDecision> ApprovalDecisions => Set<ApprovalDecision>();
     public DbSet<InspectionItem> InspectionItems => Set<InspectionItem>();
     public DbSet<InspectionResult> InspectionResults => Set<InspectionResult>();
+    public DbSet<InspectionResultHeader> InspectionResultHeaders => Set<InspectionResultHeader>();
     public DbSet<AppLog> AppLogs => Set<AppLog>();
     public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
     public DbSet<WorkerLog> WorkerLogs => Set<WorkerLog>();

@@ -57,9 +57,9 @@
   <data name="LoginSubmit" xml:space="preserve"><value>تسجيل الدخول</value></data>
   <data name="LoginUserNameRequired" xml:space="preserve"><value>أدخل اسم المستخدم.</value></data>
   <data name="LoginPasswordRequired" xml:space="preserve"><value>أدخل كلمة المرور.</value></data>
-  <data name="LoginInvalid" xml:space="preserve"><value>اسم المستخدم أو كلمة المرور غير صحيحة.</value></data>
-  <data name="LoginNotRegistered" xml:space="preserve"><value>حسابك صحيح، لكن ليست لديك صلاحية استخدام هذا التطبيق. يرجى التواصل مع مسؤول النظام.</value></data>
-  <data name="LoginUnavailable" xml:space="preserve"><value>خدمة الدليل غير متاحة حاليًا. يرجى المحاولة لاحقًا.</value></data>
+  <data name="LoginInvalid" xml:space="preserve"><value>فشل التحقق من الهوية. يرجى التأكد من صحة بيانات الدخول.</value></data>
+  <data name="LoginNotRegistered" xml:space="preserve"><value>ليست لديك صلاحية استخدام هذا التطبيق.</value></data>
+  <data name="LoginUnavailable" xml:space="preserve"><value>خدمة Active Directory غير متاحة حاليًا. يرجى المحاولة لاحقًا.</value></data>
   <data name="UnauthorizedTitle" xml:space="preserve"><value>غير مصرح بالدخول</value></data>
   <data name="UnauthorizedText" xml:space="preserve"><value>يجب تسجيل الدخول لفتح هذه الصفحة.</value></data>
 
@@ -81,7 +81,7 @@
   <data name="ColImporter" xml:space="preserve"><value>المستورد</value></data>
   <data name="ColBranch" xml:space="preserve"><value>الفرع</value></data>
   <data name="ColLabResult" xml:space="preserve"><value>نتيجة الفحص</value></data>
-  <data name="ColStatus" xml:space="preserve"><value>الحالة</value></data>
+  <data name="ColStatus" xml:space="preserve"><value>حالة الطلب</value></data>
   <data name="NoRequests" xml:space="preserve"><value>لا توجد طلبات.</value></data>
   <data name="Loading" xml:space="preserve"><value>جارٍ التحميل...</value></data>
   <data name="StateAll" xml:space="preserve"><value>الكل</value></data>
@@ -104,6 +104,34 @@
   <data name="ToastSkipped" xml:space="preserve"><value>تم تخطي {0} (ليست قيد الانتظار أو خارج فروعك).</value></data>
   <data name="ErrNoSelection" xml:space="preserve"><value>لم يتم تحديد أي طلب.</value></data>
   <data name="ErrNotAllowed" xml:space="preserve"><value>ليست لديك صلاحية اعتماد الطلبات أو رفضها.</value></data>
+
+  <!-- Resend to Customs -->
+  <data name="ResendToCustoms" xml:space="preserve"><value>إعادة الإرسال إلى الجمارك</value></data>
+  <data name="ResendMessage" xml:space="preserve"><value>هل تريد إرسال نتيجة الشهادة {0} إلى الجمارك مرة أخرى؟</value></data>
+  <data name="ResendPending" xml:space="preserve"><value>بانتظار إعادة الإرسال إلى الجمارك</value></data>
+  <data name="ToastResendQueued" xml:space="preserve"><value>تمت جدولة إعادة إرسال النتيجة إلى الجمارك.</value></data>
+  <data name="ErrResendNotAllowed" xml:space="preserve"><value>ليست لديك صلاحية إعادة إرسال هذه النتيجة.</value></data>
+  <data name="ErrResendNotEligible" xml:space="preserve"><value>لا يمكن إعادة إرسال هذه النتيجة الآن. قد تكون بانتظار الإرسال بالفعل.</value></data>
+
+  <!-- Customs status column -->
+  <data name="ColCustomsStatus" xml:space="preserve"><value>حالة الإرسال للجمارك</value></data>
+  <data name="CustomsNotSent" xml:space="preserve"><value>لم يُرسل</value></data>
+  <data name="CustomsSent" xml:space="preserve"><value>تم الإرسال</value></data>
+  <data name="CustomsResendPending" xml:space="preserve"><value>بانتظار إعادة الإرسال</value></data>
+  <data name="CustomsResent" xml:space="preserve"><value>أُعيد إرساله</value></data>
+
+  <!-- Request timeline -->
+  <data name="ColTimeline" xml:space="preserve"><value>السجل الزمني</value></data>
+  <data name="TimelineView" xml:space="preserve"><value>عرض السجل الزمني</value></data>
+  <data name="TimelineTitle" xml:space="preserve"><value>السجل الزمني للشهادة {0}</value></data>
+  <data name="TimelineReceived" xml:space="preserve"><value>استلام الطلب</value></data>
+  <data name="TimelineApproved" xml:space="preserve"><value>تم الاعتماد</value></data>
+  <data name="TimelineRejected" xml:space="preserve"><value>تم الرفض</value></data>
+  <data name="TimelineResendRequested" xml:space="preserve"><value>طلب إعادة الإرسال إلى الجمارك</value></data>
+  <data name="TimelineSentToCustoms" xml:space="preserve"><value>تم الإرسال إلى الجمارك</value></data>
+  <data name="TimelineWaitingForCustoms" xml:space="preserve"><value>بانتظار الإرسال إلى الجمارك</value></data>
+  <data name="TimelineBy" xml:space="preserve"><value>بواسطة</value></data>
+  <data name="TimelineNotes" xml:space="preserve"><value>ملاحظات</value></data>
 
   <!-- Delay alerts -->
   <data name="AlertTitle" xml:space="preserve"><value>تنبيهات التأخير</value></data>

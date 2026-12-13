@@ -1,4 +1,5 @@
 using BlazorApp.Domain.Entities;
+using BlazorApp.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -110,6 +111,8 @@ public class ApprovalDecisionConfig : IEntityTypeConfiguration<ApprovalDecision>
     public void Configure(EntityTypeBuilder<ApprovalDecision> b)
     {
         b.Property(x => x.Notes).HasMaxLength(1000);
+        // Database default too, so rows inserted outside the app also start as "not sent".
+        b.Property(x => x.SentToCustomsStatus).HasDefaultValue(CustomsSendStatus.NotSent);
         b.HasOne(x => x.CarLabRequest).WithMany(x => x.Decisions).HasForeignKey(x => x.CarLabRequestId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne(x => x.User).WithMany(x => x.Decisions).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => new { x.CarLabRequestId, x.DecidedUtc });

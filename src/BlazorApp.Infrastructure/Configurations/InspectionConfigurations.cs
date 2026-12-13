@@ -92,3 +92,23 @@ public class InspectionResultConfig : IEntityTypeConfiguration<InspectionResult>
         b.HasOne(x => x.InspectionItem).WithMany().HasForeignKey(x => x.InspectionItemId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public class InspectionResultHeaderConfig : IEntityTypeConfiguration<InspectionResultHeader>
+{
+    public void Configure(EntityTypeBuilder<InspectionResultHeader> b)
+    {
+        b.ToTable("InspectionResultHeaders");
+        b.HasKey(x => x.CarLabRequestId);
+        b.Property(x => x.ApplicationNo).HasMaxLength(30);
+        b.Property(x => x.SadadBillNo).HasMaxLength(30);
+        b.Property(x => x.OwnerName).HasMaxLength(250);
+        b.Property(x => x.ChassisNo).HasMaxLength(30);
+        b.Property(x => x.ColorName).HasMaxLength(50);
+        b.Property(x => x.ConformityCarNo).HasMaxLength(30);
+        b.Property(x => x.BrandName).HasMaxLength(100);
+        b.Property(x => x.ModelName).HasMaxLength(100);
+        b.Property(x => x.CarType).HasMaxLength(50);
+        // Same one-to-one link as the database foreign key (no cascade).
+        b.HasOne<CarLabRequest>().WithOne().HasForeignKey<InspectionResultHeader>(x => x.CarLabRequestId).OnDelete(DeleteBehavior.NoAction);
+    }
+}

@@ -57,9 +57,9 @@
   <data name="LoginSubmit" xml:space="preserve"><value>Sign in</value></data>
   <data name="LoginUserNameRequired" xml:space="preserve"><value>Enter your user name.</value></data>
   <data name="LoginPasswordRequired" xml:space="preserve"><value>Enter your password.</value></data>
-  <data name="LoginInvalid" xml:space="preserve"><value>Invalid user name or password.</value></data>
-  <data name="LoginNotRegistered" xml:space="preserve"><value>Your account is valid but has no access to this application. Contact an administrator.</value></data>
-  <data name="LoginUnavailable" xml:space="preserve"><value>The directory service is unavailable. Please try again later.</value></data>
+  <data name="LoginInvalid" xml:space="preserve"><value>Failed to authenticate. Please check your credentials.</value></data>
+  <data name="LoginNotRegistered" xml:space="preserve"><value>You don't have permission to access this application.</value></data>
+  <data name="LoginUnavailable" xml:space="preserve"><value>The AD service is unavailable now. Please try again later.</value></data>
   <data name="UnauthorizedTitle" xml:space="preserve"><value>Unauthorized access</value></data>
   <data name="UnauthorizedText" xml:space="preserve"><value>You must sign in to open this page.</value></data>
 
@@ -81,7 +81,7 @@
   <data name="ColImporter" xml:space="preserve"><value>Importer</value></data>
   <data name="ColBranch" xml:space="preserve"><value>Branch</value></data>
   <data name="ColLabResult" xml:space="preserve"><value>Lab result</value></data>
-  <data name="ColStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="ColStatus" xml:space="preserve"><value>Request Status</value></data>
   <data name="NoRequests" xml:space="preserve"><value>No requests found.</value></data>
   <data name="Loading" xml:space="preserve"><value>Loading...</value></data>
   <data name="StateAll" xml:space="preserve"><value>All</value></data>
@@ -104,6 +104,34 @@
   <data name="ToastSkipped" xml:space="preserve"><value>{0} skipped (not pending or not in your branches).</value></data>
   <data name="ErrNoSelection" xml:space="preserve"><value>No requests selected.</value></data>
   <data name="ErrNotAllowed" xml:space="preserve"><value>You are not allowed to approve or reject requests.</value></data>
+
+  <!-- Resend to Customs -->
+  <data name="ResendToCustoms" xml:space="preserve"><value>Resend to Customs</value></data>
+  <data name="ResendMessage" xml:space="preserve"><value>Send the result of certificate {0} to Customs again?</value></data>
+  <data name="ResendPending" xml:space="preserve"><value>Waiting to be resent to Customs</value></data>
+  <data name="ToastResendQueued" xml:space="preserve"><value>The result is queued to be resent to Customs.</value></data>
+  <data name="ErrResendNotAllowed" xml:space="preserve"><value>You are not allowed to resend this result.</value></data>
+  <data name="ErrResendNotEligible" xml:space="preserve"><value>This result cannot be resent now. It may already be waiting to be sent.</value></data>
+
+  <!-- Customs status column -->
+  <data name="ColCustomsStatus" xml:space="preserve"><value>Customs status</value></data>
+  <data name="CustomsNotSent" xml:space="preserve"><value>Not sent</value></data>
+  <data name="CustomsSent" xml:space="preserve"><value>Sent</value></data>
+  <data name="CustomsResendPending" xml:space="preserve"><value>Resend pending</value></data>
+  <data name="CustomsResent" xml:space="preserve"><value>Resent</value></data>
+
+  <!-- Request timeline -->
+  <data name="ColTimeline" xml:space="preserve"><value>Timeline</value></data>
+  <data name="TimelineView" xml:space="preserve"><value>View timeline</value></data>
+  <data name="TimelineTitle" xml:space="preserve"><value>Timeline of certificate {0}</value></data>
+  <data name="TimelineReceived" xml:space="preserve"><value>Request received</value></data>
+  <data name="TimelineApproved" xml:space="preserve"><value>Approved</value></data>
+  <data name="TimelineRejected" xml:space="preserve"><value>Rejected</value></data>
+  <data name="TimelineResendRequested" xml:space="preserve"><value>Resend to Customs requested</value></data>
+  <data name="TimelineSentToCustoms" xml:space="preserve"><value>Sent to Customs</value></data>
+  <data name="TimelineWaitingForCustoms" xml:space="preserve"><value>Waiting to be sent to Customs</value></data>
+  <data name="TimelineBy" xml:space="preserve"><value>By</value></data>
+  <data name="TimelineNotes" xml:space="preserve"><value>Notes</value></data>
 
   <!-- Delay alerts -->
   <data name="AlertTitle" xml:space="preserve"><value>Delay alerts</value></data>

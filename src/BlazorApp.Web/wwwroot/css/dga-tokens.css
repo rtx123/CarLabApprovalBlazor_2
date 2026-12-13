@@ -51,12 +51,14 @@
   --dga-button-danger-pressed: #7A271A; /* Red 900 */
 
   /* Table (Figma: table-*) */
-  --dga-table-head-text: var(--dga-neutral-700);
-  --dga-table-head-bg: var(--dga-neutral-100);
-  --dga-table-row-bg: var(--dga-neutral-50);
-  --dga-table-row-hover: var(--dga-neutral-100);
+  --dga-table-head-text: var(--dga-white);
+  --dga-table-head-bg: var(--dga-green-800);
+  --dga-table-row-bg: var(--dga-white);
+  --dga-table-row-alt: var(--dga-neutral-25);
+  --dga-table-row-hover: var(--dga-green-50);
   --dga-table-row-selected: var(--dga-green-50);
-  --dga-table-border: var(--dga-neutral-300);
+  --dga-table-border: var(--dga-neutral-200);
+  --dga-table-head-line: var(--dga-green-600);
 
   /* Tags (Figma: tag-*; "light" variants) */
   --dga-tag-success-bg: var(--dga-success-50);  --dga-tag-success-text: #085D3A; --dga-tag-success-border: var(--dga-success-200);
@@ -79,9 +81,11 @@
   --dga-border-default: var(--dga-neutral-500);
   --dga-border-input: var(--dga-neutral-500);
 
-  --dga-table-head-text: var(--dga-neutral-300);
-  --dga-table-head-bg: var(--dga-neutral-900);
+  --dga-table-head-text: var(--dga-white);
+  --dga-table-head-bg: var(--dga-green-900);
   --dga-table-row-bg: var(--dga-neutral-900);
+  --dga-table-row-alt: rgba(255,255,255,.03);
+  --dga-table-head-line: var(--dga-green-400);
   --dga-table-row-hover: var(--dga-neutral-700); /* Figma has Neutral/100 here (light) - unreadable with white text */
   --dga-table-row-selected: rgba(27,131,84,.2);
   --dga-table-border: var(--dga-neutral-600);
