@@ -45,6 +45,9 @@
                 <li><h5>@L["FooterApprovals"]</h5></li>
                 <li><a href="">@L["NavHome"]</a></li>
                 <li><a href="requests">@L["NavRequests"]</a></li>
+                <AuthorizeView Roles="@BlazorApp.Domain.Entities.RoleNames.GeneralSearchAccess">
+                    <li><a href="historical">@L["NavHistorical"]</a></li>
+                </AuthorizeView>
                 <AuthorizeView>
                     <Authorized>
                         <li class="saso-footer-text">@string.Format(L["FooterSignedInAs"].Value, context.User.Identity?.Name)</li>

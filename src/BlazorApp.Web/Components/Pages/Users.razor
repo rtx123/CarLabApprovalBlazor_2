@@ -40,6 +40,7 @@
         <MudTh>@L["UsersColEmail"]</MudTh>
         <MudTh>@L["UsersColBranch"]</MudTh>
         <MudTh>@L["UsersColRoles"]</MudTh>
+        <MudTh>@L["UsersColViewerBranches"]</MudTh>
         <MudTh>@L["UsersColApprovalBranches"]</MudTh>
         <MudTh>@L["UsersColStatus"]</MudTh>
         <MudTh></MudTh>
@@ -54,8 +55,11 @@
                 <MudChip T="string" Size="Size.Small" Class="dga-tag">@Name(r.NameAr, r.NameEn)</MudChip>
             }
         </MudTd>
+        <MudTd DataLabel="@L["UsersColViewerBranches"]">
+            @string.Join("، ", branches.Where(b => context.ViewerBranchIds.Contains(b.Id)).Select(b => Name(b.NameAr, b.NameEn)))
+        </MudTd>
         <MudTd DataLabel="@L["UsersColApprovalBranches"]">
-            @string.Join("، ", branches.Where(b => context.AuthorizedBranchIds.Contains(b.Id)).Select(b => Name(b.NameAr, b.NameEn)))
+            @string.Join("، ", branches.Where(b => context.ApprovalBranchIds.Contains(b.Id)).Select(b => Name(b.NameAr, b.NameEn)))
         </MudTd>
         <MudTd DataLabel="@L["UsersColStatus"]">
             <MudChip T="string" Size="Size.Small" Color="@(context.IsActive ? Color.Success : Color.Default)">
@@ -176,17 +180,48 @@
 
             <MudItem xs="12">
                 <MudText Typo="Typo.subtitle2" Class="mt-2">@L["UsersColRoles"]</MudText>
-                <div class="users-checks">
-                    @foreach (var r in roles)
+                <div class="role-cats">
+                    @foreach (var cat in RoleCategories())
                     {
-                        <MudCheckBox T="bool" Value="form.RoleIds.Contains(r.Id)" ValueChanged="v => Toggle(form.RoleIds, r.Id, v)"
-                                     Color="Color.Primary" Dense="true">
-                            @Name(r.NameAr, r.NameEn)
-                            @if (r.CanApprove)
-                            {
-                                <span class="users-hint"> (@L["UsersCanApprove"])</span>
-                            }
-                        </MudCheckBox>
+                        var selectedCount = cat.Roles.Count(r => form.RoleIds.Contains(r.Id));
+                        <section class="role-cat">
+                            <header class="role-cat-head">
+                                <MudIcon Icon="@cat.Icon" Size="Size.Small" />
+                                <span class="role-cat-title">@L[cat.TitleKey]</span>
+                                <MudChip T="string" Size="Size.Small" Color="@(selectedCount > 0 ? Color.Primary : Color.Default)">@selectedCount / @cat.Roles.Count</MudChip>
+                            </header>
+                            <div class="role-cat-body">
+                                @foreach (var r in cat.Roles.Where(r => r.Name != cat.ParentName && !cat.SubNames.Contains(r.Name)))
+                                {
+                                    @RoleBox(r, false)
+                                }
+                                @if (cat.Roles.FirstOrDefault(r => r.Name == cat.ParentName) is { } parent)
+                                {
+                                    @RoleBox(parent, false)
+                                    var covered = form.RoleIds.Contains(parent.Id);
+                                    <div class="role-subs">
+                                        <span class="users-hint">@(covered ? L["RoleCoveredByParent"] : L["RoleSubRoles"])</span>
+                                        @foreach (var s in cat.Roles.Where(r => cat.SubNames.Contains(r.Name)))
+                                        {
+                                            @RoleBox(s, true, covered)
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </section>
+                    }
+                </div>
+            </MudItem>
+
+            <MudItem xs="12">
+                <MudText Typo="Typo.subtitle2" Class="mt-2">@L["UsersColViewerBranches"]</MudText>
+                <MudText Typo="Typo.caption" Class="users-hint">@L["UsersViewerBranchesHelp"]</MudText>
+                <div class="users-checks">
+                    @foreach (var b in branches)
+                    {
+                        var isApproval = form.ApprovalBranchIds.Contains(b.Id);
+                        <MudCheckBox T="bool" Value="isApproval || form.ViewerBranchIds.Contains(b.Id)" ValueChanged="v => Toggle(form.ViewerBranchIds, b.Id, v)"
+                                     Color="Color.Primary" Dense="true" Disabled="isApproval">@Name(b.NameAr, b.NameEn)</MudCheckBox>
                     }
                 </div>
             </MudItem>
@@ -197,7 +232,7 @@
                 <div class="users-checks">
                     @foreach (var b in branches)
                     {
-                        <MudCheckBox T="bool" Value="form.AuthorizedBranchIds.Contains(b.Id)" ValueChanged="v => Toggle(form.AuthorizedBranchIds, b.Id, v)"
+                        <MudCheckBox T="bool" Value="form.ApprovalBranchIds.Contains(b.Id)" ValueChanged="v => Toggle(form.ApprovalBranchIds, b.Id, v)"
                                      Color="Color.Primary" Dense="true">@Name(b.NameAr, b.NameEn)</MudCheckBox>
                     }
                 </div>
@@ -213,6 +248,49 @@
 </MudDialog>
 
 @code {
+    private RenderFragment RoleBox(Role r, bool isSub, bool covered = false) => __builder =>
+    {
+        // Sub-role display names look like "Logs: User Map"; the category header already says "Logs".
+        var text = Name(r.NameAr, r.NameEn);
+        if (isSub && text.IndexOf(':') is var i and >= 0) text = text[(i + 1)..].Trim();
+        <MudCheckBox T="bool" Value="covered || form.RoleIds.Contains(r.Id)" ValueChanged="v => Toggle(form.RoleIds, r.Id, v)"
+                     Color="Color.Primary" Dense="true" Disabled="covered">
+            @text
+            @if (r.CanApprove)
+            {
+                <span class="users-hint"> (@L["UsersCanApprove"])</span>
+            }
+        </MudCheckBox>
+    };
+
+    private sealed record RoleCategory(string TitleKey, string Icon, IReadOnlyList<Role> Roles, string? ParentName = null, string[]? Subs = null)
+    {
+        public string[] SubNames => Subs ?? [];
+    }
+
+    /// <summary>Groups the roles into categories; a category may have a parent role that covers its sub-roles.</summary>
+    private static string CategoryIcon(string key) => key switch
+    {
+        "FactCheck" => Icons.Material.Filled.FactCheck,
+        "Article" => Icons.Material.Filled.Article,
+        "Group" => Icons.Material.Filled.Group,
+        "Search" => Icons.Material.Filled.Search,
+        _ => Icons.Material.Filled.MoreHoriz
+    };
+
+    private IEnumerable<RoleCategory> RoleCategories()
+    {
+        var defs = RoleCatalog.Categories;
+        var used = new HashSet<string>(defs.SelectMany(d => d.Names));
+        foreach (var d in defs)
+        {
+            var rs = d.Names.Select(n => roles.FirstOrDefault(r => r.Name == n)).OfType<Role>().ToList();
+            if (rs.Count > 0) yield return new RoleCategory(d.TitleKey, CategoryIcon(d.Icon), rs, d.Parent, d.Subs);
+        }
+        var other = roles.Where(r => !used.Contains(r.Name)).ToList();   // roles added later still show up
+        if (other.Count > 0) yield return new RoleCategory("RoleCatOther", Icons.Material.Filled.MoreHoriz, other);
+    }
+
     private IReadOnlyList<UserListItem>? users;
     private IReadOnlyList<Role> roles = [];
     private IReadOnlyList<Branch> branches = [];
@@ -316,7 +394,7 @@
         form = new UserEditModel
         {
             Id = u.Id, UserName = u.UserName, Email = u.Email, BranchId = u.BranchId, IsActive = u.IsActive,
-            RoleIds = [.. u.RoleIds], AuthorizedBranchIds = [.. u.AuthorizedBranchIds]
+            RoleIds = [.. u.RoleIds], ViewerBranchIds = [.. u.ViewerBranchIds], ApprovalBranchIds = [.. u.ApprovalBranchIds]
         };
         error = null;
         dialogOpen = true;

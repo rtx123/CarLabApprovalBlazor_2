@@ -199,6 +199,43 @@ namespace BlazorApp.Infrastructure.Migrations
                     b.ToTable("AppLogs", (string)null);
                 });
 
+            modelBuilder.Entity("BlazorApp.Domain.Entities.AppSetting", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Value")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("AppSettings");
+
+                    b.HasData(
+                        new
+                        {
+                            Key = "Location:Required",
+                            Value = "false"
+                        },
+                        new
+                        {
+                            Key = "Oracle:RequestStatus",
+                            Value = "0,1,300,301,302,303,304,305,306,307,308,309,310,311,312,313,314,315,316,317,318,319,320,321,322,323,324,325,326,327,328,329,333"
+                        },
+                        new
+                        {
+                            Key = "Customs:Status",
+                            Value = "131"
+                        },
+                        new
+                        {
+                            Key = "Customs:Procedure",
+                            Value = "SASO.Pis_Upd_Lab_Car_Req_Stat_Prc"
+                        });
+                });
+
             modelBuilder.Entity("BlazorApp.Domain.Entities.AppUser", b =>
                 {
                     b.Property<int>("Id")
@@ -494,6 +531,45 @@ namespace BlazorApp.Infrastructure.Migrations
                     b.HasIndex("BranchId", "ResultStatus");
 
                     b.ToTable("CarLabRequests");
+                });
+
+            modelBuilder.Entity("BlazorApp.Domain.Entities.CustomsSendLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("CertificateNo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ChassisNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("DocRefNo")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("SentUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Succeeded")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("CertificateNo", "SentUtc");
+
+                    b.ToTable("CustomsSendLogs");
                 });
 
             modelBuilder.Entity("BlazorApp.Domain.Entities.InspectionItem", b =>
@@ -1095,33 +1171,17 @@ namespace BlazorApp.Infrastructure.Migrations
                         {
                             Id = 2,
                             CanApprove = true,
-                            Name = "BranchHead",
-                            NameAr = "رئيس الفرع",
-                            NameEn = "Branch Head"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            CanApprove = true,
-                            Name = "DelegatedApprover",
-                            NameAr = "معتمد بالتفويض",
-                            NameEn = "Delegated Approver"
-                        },
-                        new
-                        {
-                            Id = 4,
-                            CanApprove = true,
-                            Name = "GeneralSupervisor",
-                            NameAr = "المشرف العام",
-                            NameEn = "General Supervisor"
+                            Name = "Approval",
+                            NameAr = "اعتماد الطلبات",
+                            NameEn = "Approval"
                         },
                         new
                         {
                             Id = 5,
                             CanApprove = false,
-                            Name = "LogsViewer",
-                            NameAr = "عارض السجلات",
-                            NameEn = "Logs Viewer"
+                            Name = "LogManager",
+                            NameAr = "مدير السجلات",
+                            NameEn = "Log Manager"
                         },
                         new
                         {
@@ -1138,6 +1198,62 @@ namespace BlazorApp.Infrastructure.Migrations
                             Name = "UserStatsViewer",
                             NameAr = "عارض إحصائيات المستخدمين",
                             NameEn = "User Statistics Viewer"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            CanApprove = false,
+                            Name = "GeneralSearch",
+                            NameAr = "البحث العام",
+                            NameEn = "General Search"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            CanApprove = false,
+                            Name = "LogUserMap",
+                            NameAr = "السجلات: خريطة المستخدمين",
+                            NameEn = "Logs: User Map"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            CanApprove = false,
+                            Name = "LogUserActivity",
+                            NameAr = "السجلات: نشاط المستخدمين",
+                            NameEn = "Logs: User Activity"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            CanApprove = false,
+                            Name = "LogAppLogs",
+                            NameAr = "السجلات: سجلات التطبيق",
+                            NameEn = "Logs: App Logs"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            CanApprove = false,
+                            Name = "LogWorkerLogs",
+                            NameAr = "السجلات: سجلات الخدمة",
+                            NameEn = "Logs: Worker Logs"
+                        },
+                        new
+                        {
+                            Id = 13,
+                            CanApprove = false,
+                            Name = "LogActiveUsers",
+                            NameAr = "السجلات: المستخدمون المتصلون",
+                            NameEn = "Logs: Active Users"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            CanApprove = false,
+                            Name = "DashboardManager",
+                            NameAr = "مدير لوحة المعلومات",
+                            NameEn = "Dashboard Manager"
                         });
                 });
 
@@ -1148,6 +1264,9 @@ namespace BlazorApp.Infrastructure.Migrations
 
                     b.Property<int>("BranchId")
                         .HasColumnType("int");
+
+                    b.Property<bool>("CanApprove")
+                        .HasColumnType("bit");
 
                     b.HasKey("UserId", "BranchId");
 
@@ -1255,6 +1374,17 @@ namespace BlazorApp.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Branch");
+                });
+
+            modelBuilder.Entity("BlazorApp.Domain.Entities.CustomsSendLog", b =>
+                {
+                    b.HasOne("BlazorApp.Domain.Entities.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("BlazorApp.Domain.Entities.InspectionResult", b =>

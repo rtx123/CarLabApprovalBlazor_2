@@ -72,7 +72,7 @@
     private static Color StepColor(TimelineStep step) => step switch
     {
         TimelineStep.Approved or TimelineStep.SentToCustoms => Color.Success,
-        TimelineStep.Rejected => Color.Error,
+        TimelineStep.Rejected or TimelineStep.SendFailed => Color.Error,
         TimelineStep.ResendRequested or TimelineStep.WaitingForCustoms => Color.Warning,
         _ => Color.Default
     };
@@ -81,7 +81,7 @@
     private static string Tone(TimelineStep step) => step switch
     {
         TimelineStep.Approved or TimelineStep.SentToCustoms => "ok",
-        TimelineStep.Rejected => "bad",
+        TimelineStep.Rejected or TimelineStep.SendFailed => "bad",
         TimelineStep.ResendRequested or TimelineStep.WaitingForCustoms => "warn",
         _ => "neutral"
     };
@@ -91,6 +91,7 @@
         TimelineStep.Received => Icons.Material.Filled.Inbox,
         TimelineStep.Approved => Icons.Material.Filled.CheckCircle,
         TimelineStep.Rejected => Icons.Material.Filled.Cancel,
+        TimelineStep.SendFailed => Icons.Material.Filled.ErrorOutline,
         TimelineStep.ResendRequested => Icons.Material.Filled.Sync,
         TimelineStep.SentToCustoms => Icons.Material.Filled.Send,
         _ => Icons.Material.Filled.HourglassTop

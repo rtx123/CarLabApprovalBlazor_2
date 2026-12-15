@@ -8,7 +8,7 @@
   <!-- Layout -->
   <data name="AppName" xml:space="preserve"><value>Car Lab Approvals</value></data>
   <data name="NavHome" xml:space="preserve"><value>Dashboard</value></data>
-  <data name="NavRequests" xml:space="preserve"><value>Requests</value></data>
+  <data name="NavRequests" xml:space="preserve"><value>Approval Request</value></data>
   <data name="MenuLabel" xml:space="preserve"><value>Menu</value></data>
   <data name="MenuToSide" xml:space="preserve"><value>Move menu to the side</value></data>
   <data name="MenuToTop" xml:space="preserve"><value>Move menu to the top</value></data>
@@ -68,7 +68,8 @@
   <data name="FilterStatus" xml:space="preserve"><value>Request status</value></data>
   <data name="FilterBranch" xml:space="preserve"><value>Branch</value></data>
   <data name="FilterAllBranches" xml:space="preserve"><value>All my branches</value></data>
-  <data name="FilterSearch" xml:space="preserve"><value>Search (certificate, VIN, importer)</value></data>
+  <data name="HighlightMatches" xml:space="preserve"><value>Highlight matched text</value></data>
+  <data name="FilterSearch" xml:space="preserve"><value>Search (certificate, VIN, importer, Sadad no.)</value></data>
   <data name="NotRegisteredAlert" xml:space="preserve"><value>Your account is not registered in this application.</value></data>
   <data name="ViewOnlyAlert" xml:space="preserve"><value>This user can view but not approve (not a head or delegate).</value></data>
   <data name="ApproveSelected" xml:space="preserve"><value>Approve selected ({0})</value></data>
@@ -123,6 +124,7 @@
   <!-- Request timeline -->
   <data name="ColTimeline" xml:space="preserve"><value>Timeline</value></data>
   <data name="TimelineView" xml:space="preserve"><value>View timeline</value></data>
+  <data name="TimelineNotFound" xml:space="preserve"><value>No timeline: this request is not in the local database.</value></data>
   <data name="TimelineTitle" xml:space="preserve"><value>Timeline of certificate {0}</value></data>
   <data name="TimelineReceived" xml:space="preserve"><value>Request received</value></data>
   <data name="TimelineApproved" xml:space="preserve"><value>Approved</value></data>
@@ -130,6 +132,7 @@
   <data name="TimelineResendRequested" xml:space="preserve"><value>Resend to Customs requested</value></data>
   <data name="TimelineSentToCustoms" xml:space="preserve"><value>Sent to Customs</value></data>
   <data name="TimelineWaitingForCustoms" xml:space="preserve"><value>Waiting to be sent to Customs</value></data>
+  <data name="TimelineSendFailed" xml:space="preserve"><value>Sending to Customs failed</value></data>
   <data name="TimelineBy" xml:space="preserve"><value>By</value></data>
   <data name="TimelineNotes" xml:space="preserve"><value>Notes</value></data>
 
@@ -305,6 +308,14 @@
   <data name="AccessDeniedTitle" xml:space="preserve"><value>Access denied</value></data>
   <data name="AccessDeniedText" xml:space="preserve"><value>You don't have permission to open this page.</value></data>
   <data name="NavUsers" xml:space="preserve"><value>Users</value></data>
+  <data name="NavHistorical" xml:space="preserve"><value>Historical search</value></data>
+  <data name="HistTitle" xml:space="preserve"><value>Historical search</value></data>
+  <data name="HistSubtitle" xml:space="preserve"><value>Search historical car lab requests in the Oracle system.</value></data>
+  <data name="HistStatus" xml:space="preserve"><value>Request status</value></data>
+  <data name="HistSearch" xml:space="preserve"><value>Search</value></data>
+  <data name="HistSearchBtn" xml:space="preserve"><value>Search</value></data>
+  <data name="HistNoResults" xml:space="preserve"><value>No results.</value></data>
+  <data name="HistError" xml:space="preserve"><value>The historical search failed. Please try again later.</value></data>
   <data name="UsersTitle" xml:space="preserve"><value>Users and permissions</value></data>
   <data name="UsersSubtitle" xml:space="preserve"><value>Add users and grant them roles and approval branches.</value></data>
   <data name="UsersSearch" xml:space="preserve"><value>Search by name or e-mail</value></data>
@@ -320,8 +331,18 @@
   <data name="UsersInactive" xml:space="preserve"><value>Inactive</value></data>
   <data name="UsersNone" xml:space="preserve"><value>No users found.</value></data>
   <data name="UsersCanApprove" xml:space="preserve"><value>can approve</value></data>
+  <data name="RoleCatApprovals" xml:space="preserve"><value>Requests &amp; approvals</value></data>
+  <data name="RoleCatLogs" xml:space="preserve"><value>Logs</value></data>
+  <data name="RoleCatDashboard" xml:space="preserve"><value>Dashboard</value></data>
+  <data name="RoleCatUsers" xml:space="preserve"><value>Users</value></data>
+  <data name="RoleCatSearch" xml:space="preserve"><value>Search</value></data>
+  <data name="RoleCatOther" xml:space="preserve"><value>Other</value></data>
+  <data name="RoleSubRoles" xml:space="preserve"><value>Sub-roles (individual tabs)</value></data>
+  <data name="RoleCoveredByParent" xml:space="preserve"><value>Covered by the manager role</value></data>
   <data name="UsersEmailHelp" xml:space="preserve"><value>Must match the user's Active Directory e-mail, used at sign-in.</value></data>
-  <data name="UsersApprovalBranchesHelp" xml:space="preserve"><value>Branches whose requests this user may approve (for roles that can approve).</value></data>
+  <data name="UsersColViewerBranches" xml:space="preserve"><value>Viewer branches</value></data>
+  <data name="UsersViewerBranchesHelp" xml:space="preserve"><value>Branches whose requests this user may only view (no approving).</value></data>
+  <data name="UsersApprovalBranchesHelp" xml:space="preserve"><value>Branches whose requests this user may view and approve (Approval role).</value></data>
   <data name="UsersSaved" xml:space="preserve"><value>User saved. Changes apply to the user within a minute, without signing in again.</value></data>
   <data name="UsersSavedSelf" xml:space="preserve"><value>Saved. Your own changes apply within a minute.</value></data>
   <data name="UsersErrorRequired" xml:space="preserve"><value>User name, e-mail and home branch are required.</value></data>
@@ -413,4 +434,27 @@
   <data name="LogsWorkerMissing" xml:space="preserve"><value>This database has no WorkerLog table.</value></data>
   <data name="LogsDurationMs" xml:space="preserve"><value>{0} ms</value></data>
   <data name="LogsDurationSeconds" xml:space="preserve"><value>{0} s</value></data>
+  <data name="HistoricalTitle" xml:space="preserve"><value>Historical requests search</value></data>
+  <data name="HistoricalSearchLabel" xml:space="preserve"><value>VIN, certificate no., declaration no. or stats no.</value></data>
+  <data name="HistoricalHint" xml:space="preserve"><value>Enter the full value, then press Enter to search</value></data>
+  <data name="HistoricalSearchButton" xml:space="preserve"><value>Search</value></data>
+  <data name="HistoricalNoResults" xml:space="preserve"><value>No historical requests match.</value></data>
+  <data name="ColDeclarationNo" xml:space="preserve"><value>Declaration no.</value></data>
+  <data name="ColStatsNo" xml:space="preserve"><value>Stats no.</value></data>
+  <data name="ColCertStatus" xml:space="preserve"><value>Certificate status</value></data>
+  <data name="CertNoCertificate" xml:space="preserve"><value>No certificate</value></data>
+  <data name="CertApproved" xml:space="preserve"><value>Approved</value></data>
+  <data name="CertNotApproved" xml:space="preserve"><value>Not Approved</value></data>
+  <data name="ColDeclarationType" xml:space="preserve"><value>Declaration type</value></data>
+  <data name="DeclTypeDeclaration" xml:space="preserve"><value>Import declaration</value></data>
+  <data name="DeclTypeStats" xml:space="preserve"><value>Statistical declaration</value></data>
+  <data name="HistoricalDesc" xml:space="preserve"><value>Search archived car lab requests from the Oracle system.</value></data>
+  <data name="HistHighlight" xml:space="preserve"><value>Highlight matches</value></data>
+  <data name="HistoricalCount" xml:space="preserve"><value>Showing {0} of {1} results</value></data>
+  <data name="HistoricalEmptyTitle" xml:space="preserve"><value>Search the archive</value></data>
+  <data name="HistoricalEmptyHint" xml:space="preserve"><value>Enter a VIN, certificate, declaration or stats number above to see matching requests.</value></data>
+  <data name="ToastResendSent" xml:space="preserve"><value>The result was sent to Customs.</value></data>
+  <data name="ErrResendNotConfigured" xml:space="preserve"><value>Resend to Customs is not configured (AppSettings: Customs:Procedure and Customs:Status).</value></data>
+  <data name="ErrResendFailed" xml:space="preserve"><value>Sending to Customs failed. Please try again later.</value></data>
+  <data name="ColRequestStatusCode" xml:space="preserve"><value>Status code</value></data>
 </root>

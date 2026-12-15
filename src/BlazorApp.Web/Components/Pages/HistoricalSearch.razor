@@ -1,0 +1,380 @@
+﻿@page "/historical"
+@using System.Globalization
+@using BlazorApp.Domain.Enums
+@using BlazorApp.Infrastructure.Services
+@using BlazorApp.Web.Components.Shared
+@using BlazorApp.Web.Localization
+@using Microsoft.Extensions.Localization
+@attribute [Authorize(Roles = BlazorApp.Domain.Entities.RoleNames.GeneralSearchAccess)]
+@inject IHistoricalCarLabService OracleSvc
+@inject IStringLocalizer<SharedResource> L
+@inject IAppSettingsService Settings
+@inject IRequestService RequestSvc
+@inject ICustomsResendService CustomsSvc
+@inject AuthenticationStateProvider AuthState
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject ILogger<HistoricalSearch> Log
+
+<PageTitle>@L["HistoricalTitle"]</PageTitle>
+
+<div class="dga-dash-head mb-3">
+    <div class="dga-dash-title">
+        <h1>@L["HistoricalTitle"]</h1>
+        <p class="dga-muted">@L["HistoricalDesc"]</p>
+    </div>
+</div>
+
+@* Search panel: what to look for, and which request status to ask Oracle for. *@
+<section class="dga-card mb-4" aria-label="@L["HistoricalSearchButton"]">
+    <MudGrid Spacing="3" Class="align-start">
+        <MudItem xs="12" md="6">
+            <MudTextField T="string" @bind-Value="term" Label="@L["HistoricalSearchLabel"]" HelperText="@L["HistoricalHint"]"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" Immediate="true"
+                          Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                          OnKeyDown="OnKey" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            @* Chosen before searching: only these request statuses are asked from Oracle. *@
+            <MudSelect T="CertCategory?" Label="@L["HistStatus"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                       Value="searchStatus" ValueChanged="c => searchStatus = c">
+                <MudSelectItem T="CertCategory?" Value="@((CertCategory?)null)">@L["StateAll"]</MudSelectItem>
+                @foreach (var c in Enum.GetValues<CertCategory>())
+                {
+                    <MudSelectItem T="CertCategory?" Value="@((CertCategory?)c)">@L["Cert" + c]</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Size="Size.Large"
+                       StartIcon="@Icons.Material.Filled.Search" Disabled="@(busy || string.IsNullOrWhiteSpace(term))"
+                       OnClick="SearchAsync">@L["HistoricalSearchButton"]</MudButton>
+        </MudItem>
+    </MudGrid>
+    @if (busy)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mt-3" aria-label="@L["Loading"]" />
+    }
+</section>
+
+@* After a search: result count, then filters that narrow the loaded rows (counts show how many rows each choice has). *@
+@if (rows is not null && !failed)
+{
+    <div class="dga-toolbar mb-3">
+        <span class="dga-pill"><MudIcon Icon="@Icons.Material.Filled.FactCheck" Size="Size.Small" />@string.Format(L["HistoricalCount"].Value, Filtered.Count(), rows.Count)</span>
+        <MudSpacer />
+        <MudCheckBox T="bool" @bind-Value="highlight" Label="@L["HistHighlight"]" Color="Color.Primary" Dense="true" />
+        <MudSelect T="CertCategory?" Label="@L["ColCertStatus"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                   Value="category" ValueChanged="c => category = c" Style="min-width:220px">
+            <MudSelectItem T="CertCategory?" Value="@((CertCategory?)null)">@L["StateAll"] (@rows.Count)</MudSelectItem>
+            @foreach (var c in Enum.GetValues<CertCategory>())
+            {
+                <MudSelectItem T="CertCategory?" Value="@((CertCategory?)c)">@L["Cert" + c] (@rows.Count(r => r.Category == c))</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSelect T="ResultStatus?" Label="@L["ColLabResult"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                   Value="resultFilter" ValueChanged="r => resultFilter = r" Style="min-width:220px">
+            <MudSelectItem T="ResultStatus?" Value="@((ResultStatus?)null)">@L["StateAll"] (@rows.Count)</MudSelectItem>
+            <MudSelectItem T="ResultStatus?" Value="@((ResultStatus?)ResultStatus.Passed)">@L["ResultPassed"] (@rows.Count(r => r.Result == ResultStatus.Passed))</MudSelectItem>
+            <MudSelectItem T="ResultStatus?" Value="@((ResultStatus?)ResultStatus.Failed)">@L["ResultFailed"] (@rows.Count(r => r.Result == ResultStatus.Failed))</MudSelectItem>
+        </MudSelect>
+    </div>
+}
+else if (!failed && !busy)
+{
+    @* Nothing searched yet. *@
+    <div class="dga-empty">
+        <MudIcon Icon="@Icons.Material.Filled.ManageSearch" Style="font-size:3rem" />
+        <strong>@L["HistoricalEmptyTitle"]</strong>
+        <span>@L["HistoricalEmptyHint"]</span>
+    </div>
+}
+
+@if (failed)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-2">@L["HistError"]</MudAlert>
+}
+else if (rows is not null)
+{
+    @* Same columns as the Requests page where the Oracle procedure has them (it returns no branch), plus declaration and stats numbers. *@
+    <MudTable T="Row" Items="Filtered" Hover="true" Striped="true" Elevation="1" @ref="table" RowsPerPage="10">
+        <HeaderContent>
+            <MudTh>@L["ColCertificate"]</MudTh>
+            <MudTh>@L["ColVin"]</MudTh>
+            <MudTh>@L["ColDeclarationNo"]</MudTh>
+            <MudTh>@L["ColDeclarationType"]</MudTh>
+            <MudTh>@L["ColImporter"]</MudTh>
+            <MudTh>@L["ColLabResult"]</MudTh>
+            <MudTh>@L["ColCertStatus"]</MudTh>
+            <MudTh>@L["ColRequestStatusCode"]</MudTh>
+            <MudTh Style="width:64px">@L["ColPdf"]</MudTh>
+            <MudTh Style="width:80px">@L["ColTimeline"]</MudTh>
+            @if (canApprove)
+            {
+                <MudTh>@L["ColCustomsStatus"]</MudTh>
+            }
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@L["ColCertificate"]"><bdi dir="ltr"><strong>@Mark(context.CertificateNo)</strong></bdi></MudTd>
+            <MudTd DataLabel="@L["ColVin"]"><bdi dir="ltr">@Mark(context.ChassisNo)</bdi></MudTd>
+            @* One number: the declaration no., or the stats no. when there is no declaration. -1 and empty mean "none". *@
+            <MudTd DataLabel="@L["ColDeclarationNo"]"><bdi dir="ltr">@Mark(context.Number)</bdi></MudTd>
+            <MudTd DataLabel="@L["ColDeclarationType"]">
+                @if (context.NumberType is { } nt)
+                {
+                    <MudChip T="string" Size="Size.Small" Class="dga-tag dga-tag--neutral">@L["DeclType" + nt]</MudChip>
+                }
+            </MudTd>
+            <MudTd DataLabel="@L["ColImporter"]">@Mark(context.ImporterName)</MudTd>
+            <MudTd DataLabel="@L["ColLabResult"]">
+                @if (context.Result is ResultStatus res)
+                {
+                    <MudChip T="string" Size="Size.Small" Class="@("dga-tag " + (res == ResultStatus.Passed ? "dga-tag--success" : "dga-tag--error"))">
+                        @L["Result" + res]
+                    </MudChip>
+                }
+            </MudTd>
+            <MudTd DataLabel="@L["ColCertStatus"]">
+                @if (context.Category is CertCategory cat)
+                {
+                    <MudChip T="string" Size="Size.Small" Class="@("dga-tag " + CategoryClass(cat))">@L["Cert" + cat]</MudChip>
+                }
+                else
+                {
+                    <MudText Typo="Typo.caption">@context.RequestStatus</MudText>
+                }
+            </MudTd>
+            <MudTd DataLabel="@L["ColRequestStatusCode"]"><bdi dir="ltr">@context.RequestStatus</bdi></MudTd>
+            <MudTd DataLabel="@L["ColPdf"]">
+                @* Approved results only (status 300 or above); the certificate is drawn from the Oracle result procedure. *@
+                @if (context.RequestStatus >= 300 && !string.IsNullOrWhiteSpace(context.CertificateNo))
+                {
+                    <MudTooltip Text="@L["PdfView"]">
+                        <MudIconButton Icon="@Icons.Material.Filled.PictureAsPdf" Size="Size.Small" Color="Color.Primary"
+                                       aria-label="@L["PdfView"]" OnClick="() => ShowPdf(context)" />
+                    </MudTooltip>
+                }
+            </MudTd>
+            <MudTd DataLabel="@L["ColTimeline"]">
+                @if (!string.IsNullOrWhiteSpace(context.CertificateNo))
+                {
+                    <MudTooltip Text="@L["TimelineView"]">
+                        <MudIconButton Icon="@Icons.Material.Filled.AccessTime" Size="Size.Small" Color="Color.Primary"
+                                       aria-label="@L["TimelineView"]" OnClick="() => ShowTimeline(context)" />
+                    </MudTooltip>
+                }
+            </MudTd>
+            @if (canApprove)
+            {
+                <MudTd DataLabel="@L["ColCustomsStatus"]">
+                    @* Only for approved results: the request status is 300 or above. *@
+                    @if (context.RequestStatus >= 300 && (!string.IsNullOrWhiteSpace(context.DocRefNo) || !string.IsNullOrWhiteSpace(context.ChassisNo)))
+                    {
+                        <MudButton Variant="Variant.Filled" Size="Size.Small" Color="Color.Warning"
+                                   Style="border-radius:999px;text-transform:none;font-weight:600;padding-inline:12px"
+                                   StartIcon="@Icons.Material.Filled.Sync" Disabled="resending"
+                                   OnClick="() => ResendToCustoms(context)">@L["ResendToCustoms"]</MudButton>
+                    }
+                </MudTd>
+            }
+        </RowTemplate>
+        <NoRecordsContent>
+            <div class="dga-empty" style="border:0">
+                <MudIcon Icon="@Icons.Material.Filled.SearchOff" Style="font-size:2.5rem" />
+                <span>@L["HistoricalNoResults"]</span>
+            </div>
+        </NoRecordsContent>
+        <PagerContent>
+            @if (table is not null)
+            {
+                <DgaPager T="Row" Table="table" />
+            }
+        </PagerContent>
+    </MudTable>
+}
+
+@code {
+    private sealed record Row(string? CertificateNo, string? ChassisNo, string? DeclarationNo, string? StatsNo, string? ImporterName, ResultStatus? Result, int? RequestStatus, string? DocRefNo)
+    {
+        private static string? Valid(string? n) => string.IsNullOrWhiteSpace(n) || n.Trim() == "-1" ? null : n.Trim();
+        public string? Number => Valid(DeclarationNo) ?? Valid(StatsNo);
+        public DeclarationKind? NumberType => Valid(DeclarationNo) is not null ? DeclarationKind.Declaration
+            : Valid(StatsNo) is not null ? DeclarationKind.Stats : null;
+
+        // Oracle REQUESTSTAUS: 0 = no certificate, 1 = not approved, above 100 = approved; anything else is shown as its number.
+        public CertCategory? Category => RequestStatus switch
+        {
+            0 => CertCategory.NoCertificate,
+            1 => CertCategory.NotApproved,
+            > 100 => CertCategory.Approved,
+            _ => null
+        };
+    }
+
+    private enum DeclarationKind { Declaration, Stats }
+
+    private enum CertCategory { NoCertificate, Approved, NotApproved }
+
+    private static string CategoryClass(CertCategory c) => c switch
+    {
+        CertCategory.Approved => "dga-tag--success",
+        CertCategory.NotApproved => "dga-tag--error",
+        _ => "dga-tag--neutral"
+    };
+
+    private string? term;
+    private bool highlight = true;   // filter option: mark the matched text
+    private string? markedTerm;   // the term of the search that produced the rows
+
+    // Wraps every case-insensitive occurrence of the searched text in <mark>; the rest is HTML-encoded.
+    private MarkupString Mark(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return default;
+        if (!highlight || string.IsNullOrWhiteSpace(markedTerm)) return new(System.Net.WebUtility.HtmlEncode(text));
+        var sb = new System.Text.StringBuilder();
+        int pos = 0, i;
+        while ((i = text.IndexOf(markedTerm, pos, StringComparison.OrdinalIgnoreCase)) >= 0)
+        {
+            sb.Append(System.Net.WebUtility.HtmlEncode(text[pos..i]))
+              .Append("<mark class=\"dga-mark\">").Append(System.Net.WebUtility.HtmlEncode(text.Substring(i, markedTerm.Length))).Append("</mark>");
+            pos = i + markedTerm.Length;
+        }
+        return new(sb.Append(System.Net.WebUtility.HtmlEncode(text[pos..])).ToString());
+    }
+    private int userId;
+    private bool canApprove, resending;
+    private bool busy, failed;
+    private List<Row>? rows;
+    private MudTable<Row>? table;
+    private CertCategory? category;   // null = all categories
+    private ResultStatus? resultFilter;  // null = all lab results
+    private CertCategory? searchStatus;  // sent to Oracle with the search; null = every configured status
+    private IEnumerable<Row> Filtered => rows is null ? [] : rows
+        .Where(r => category is null || r.Category == category)
+        .Where(r => resultFilter is null || r.Result == resultFilter);
+
+    // The AppSettings list (Oracle:RequestStatus) is the full set of statuses; each category sends its part of it.
+    private async Task<string?> StatusCodesAsync()
+    {
+        if (searchStatus is null) return null;   // service uses the whole configured list
+        var all = (await Settings.GetStringAsync(HistoricalCarLabService.RequestStatusSetting) ?? "")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(s => int.TryParse(s, out var n) ? n : (int?)null).OfType<int>().ToList();
+        var codes = searchStatus switch
+        {
+            CertCategory.NoCertificate => all.Where(n => n == 0),
+            CertCategory.NotApproved => all.Where(n => n == 1),
+            _ => all.Where(n => n > 100)
+        };
+        var list = string.Join(',', codes);
+        return list.Length == 0 ? null : list;   // nothing configured for this category: fall back to the default list
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Rights come from the database (not the cookie), like on the Requests page: only approvers can resend.
+        var principal = (await AuthState.GetAuthenticationStateAsync()).User;
+        _ = int.TryParse(principal.FindFirst(ClaimTypes.NameIdentifier)?.Value, out userId);
+        var user = userId == 0 ? null : await RequestSvc.GetUserAsync(userId);
+        canApprove = user?.CanApprove ?? false;
+    }
+
+    private async Task ShowPdf(Row row)
+    {
+        var title = string.Format(L["PdfTitle"].Value, row.CertificateNo);
+        var q = Uri.EscapeDataString(row.CertificateNo!);
+        await DialogService.ShowAsync<PdfViewerDialog>(title,
+            new DialogParameters<PdfViewerDialog>
+            {
+                { x => x.Title, title },
+                { x => x.Src, $"/historical/pdf?certificate={q}" },
+                { x => x.DownloadUrl, $"/historical/pdf?certificate={q}&download=true" },
+                { x => x.DownloadText, L["PdfDownload"].Value },
+                { x => x.OpenText, L["PdfOpenNewTab"].Value },
+                { x => x.CloseText, L["PdfClose"].Value },
+                { x => x.FallbackText, L["PdfFallback"].Value }
+            },
+            new DialogOptions { CloseOnEscapeKey = true, MaxWidth = MaxWidth.ExtraLarge, FullWidth = true });
+    }
+
+    private async Task ShowTimeline(Row row)
+    {
+        var entries = await RequestSvc.GetTimelineByCertificateAsync(row.CertificateNo!);
+        if (entries.Count == 0)
+        {
+            Snackbar.Add(L["TimelineNotFound"].Value, Severity.Info);
+            return;
+        }
+        var title = string.Format(L["TimelineTitle"].Value, row.CertificateNo);
+        await DialogService.ShowAsync<TimelineDialog>(title,
+            new DialogParameters<TimelineDialog>
+            {
+                { x => x.Title, title },
+                { x => x.Entries, entries }
+            },
+            new DialogOptions { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small, FullWidth = true });
+    }
+
+    private async Task ResendToCustoms(Row row)
+    {
+        var title = L["ResendToCustoms"].Value;
+        var dialog = await DialogService.ShowAsync<ConfirmDecisionDialog>(title,
+            new DialogParameters<ConfirmDecisionDialog>
+            {
+                { x => x.Title, title },
+                { x => x.Message, string.Format(L["ResendMessage"].Value, row.CertificateNo) },
+                { x => x.ConfirmText, title },
+                { x => x.CancelText, L["DialogCancel"].Value },
+                { x => x.ConfirmColor, Color.Primary }
+            },
+            new DialogOptions { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small, FullWidth = true });
+        if ((await dialog.Result)?.Canceled != false) return;
+
+        resending = true;
+        try
+        {
+            // Calls the Oracle send procedure with the request's document reference and VIN.
+            var result = await CustomsSvc.ResendAsync(userId, row.DocRefNo, row.ChassisNo, row.CertificateNo);
+            var (key, severity) = result switch
+            {
+                CustomsResendResult.Sent => ("ToastResendSent", Severity.Success),
+                CustomsResendResult.NotAllowed => ("ErrResendNotAllowed", Severity.Error),
+                CustomsResendResult.NotConfigured => ("ErrResendNotConfigured", Severity.Warning),
+                _ => ("ErrResendFailed", Severity.Error)
+            };
+            Snackbar.Add(L[key].Value, severity);
+        }
+        finally { resending = false; }
+    }
+
+    private async Task OnKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await SearchAsync();
+    }
+
+    // Calls the Oracle Get_Info_Custom_Prc procedure; the request statuses come from the AppSettings table.
+    private async Task SearchAsync()
+    {
+        if (busy || string.IsNullOrWhiteSpace(term)) return;
+        busy = true; failed = false;
+        try
+        {
+            var result = await OracleSvc.GetAsync(new HistoricalCarLabQuery(RequestStatus: await StatusCodesAsync(), Search: term.Trim()));
+            rows = result.Select(r => new Row(
+                Text(r, "CERTIFICATENO"), Text(r, "CHASSISNO"), Text(r, "DECLARATIONNBR"), Text(r, "STATSNBR"),
+                Text(r, "ARBCIMPNAME"),
+                Text(r, "STATUSRESULT") is { } s && int.TryParse(s, out var n) && Enum.IsDefined(typeof(ResultStatus), n) ? (ResultStatus)n : null,
+                int.TryParse(Text(r, "REQUESTSTAUS"), out var st) ? st : null, Text(r, "DOCREFNO"))).ToList();
+            category = null; resultFilter = null; markedTerm = term.Trim();
+        }
+        catch (Exception ex)
+        {
+            Log.LogError(ex, "Historical search failed");
+            rows = null; failed = true;
+        }
+        finally { busy = false; }
+    }
+
+    private static string? Text(HistoricalCarLabRow r, string column)
+        => r.TryGetValue(column, out var v) && v is not null ? Convert.ToString(v, CultureInfo.InvariantCulture) : null;
+}

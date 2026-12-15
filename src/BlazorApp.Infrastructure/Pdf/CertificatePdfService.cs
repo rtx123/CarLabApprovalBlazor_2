@@ -244,12 +244,12 @@ internal static class CertificateRenderer
         {
             x = pen.Chip(x, y + 3, label, h?.RefuseType == code, FailFg, FailBg, 7.5f, small: true) - 4;
         }
-        // Notes box below the damage type, filled from the header's DefectTypeRemark.
+        // Notes box below the damage type, filled from the CarLabRequest Remarks field.
         // The box is as tall as its text (1 or 2 lines at 8pt). It never takes more than two lines, so the
         // condition block keeps its 46px height and the rest of the page does not move.
         x = W - M - 14;
         var noteLabelW = pen.Width("ملاحظات:", 7.5f, false) + 8;
-        var remark = h?.DefectTypeRemark?.ReplaceLineEndings(" ").Trim();
+        var remark = r.Remarks?.ReplaceLineEndings(" ").Trim();
         var noteWidth = x - noteLabelW - (M + 14);
         var noteLines = string.IsNullOrEmpty(remark) ? new List<string> { "—" } : pen.Wrap(remark, 8, false, noteWidth, 2);
         const float noteLineH = 9.5f;
@@ -309,8 +309,6 @@ internal static class CertificateRenderer
         var summary = applicableCount == 0 ? "لم تُسجَّل بنود الفحص لهذه المركبة"
             : $"البنود المقبولة {accepted} من {applicableCount}" + (applicableCount - accepted > 0 ? $"  ·  المرفوضة {applicableCount - accepted}" : "");
         pen.Text(summary, W - M - 12, y + 52, Align.Right, 7.8f, false, Muted, resultBoxW / 2);
-        if (!string.IsNullOrWhiteSpace(r.Remarks))
-            pen.Text(r.Remarks, rx + 10, y + 52, Align.Left, 7.2f, false, Muted, resultBoxW / 2 - 24);
 
         // Approval
         pen.Stroke(M, y, approvalW, boxH, 6, Line);
@@ -324,9 +322,12 @@ internal static class CertificateRenderer
         pen.Chip(M + approvalW - 10, y + 21, decAr, true, decFg, decBg, 8.5f);
         if (d.Decision is { } dec)
         {
-            var local = dec.DecidedUtc.AddHours(3);  // Saudi time (UTC+3, no DST)
-            pen.Text($"بواسطة: {dec.By}", M + approvalW - 10, y + 48, Align.Right, 7.5f, false, Ink, approvalW - 80);
-            pen.Text($"{HijriDate(local)}  {local:HH:mm}", M + approvalW - 10, y + 60, Align.Right, 7.5f, false, Muted, approvalW - 80);
+            if (!string.IsNullOrEmpty(dec.By))   // empty for results that exist only in Oracle (approver unknown)
+            {
+                var local = dec.DecidedUtc.AddHours(3);  // Saudi time (UTC+3, no DST)
+                pen.Text($"بواسطة: {dec.By}", M + approvalW - 10, y + 48, Align.Right, 7.5f, false, Ink, approvalW - 80);
+                pen.Text($"{HijriDate(local)}  {local:HH:mm}", M + approvalW - 10, y + 60, Align.Right, 7.5f, false, Muted, approvalW - 80);
+            }
             if (dec.Decision == ApprovalDecisionType.Approved) pen.Signature(dec.Signature, M + 8, y + 10, 66, 44);
         }
 

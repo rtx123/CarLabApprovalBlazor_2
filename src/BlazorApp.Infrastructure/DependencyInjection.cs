@@ -18,6 +18,9 @@ public static class DependencyInjection
                 // Queries that load several collections run as one query per collection, not one big join.
                 .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
         services.AddSingleton<DataChangeNotifier>();
+        services.AddSingleton<IAppSettingsService, AppSettingsService>();
+        services.AddScoped<ICustomsResendService, CustomsResendService>();
+        services.AddScoped<IHistoricalCarLabService, HistoricalCarLabService>();
         services.AddScoped<IRequestService, RequestService>();
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IAlertService, AlertService>();
@@ -26,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<IUserStatsService, UserStatsService>();
         services.Configure<DashboardOptions>(config.GetSection(DashboardOptions.Section));
         services.AddScoped<BlazorApp.Infrastructure.Pdf.ICertificatePdfService, BlazorApp.Infrastructure.Pdf.CertificatePdfService>();
+        services.AddScoped<BlazorApp.Infrastructure.Pdf.IHistoricalCertificatePdfService, BlazorApp.Infrastructure.Pdf.HistoricalCertificatePdfService>();
 
         services.Configure<AdOptions>(config.GetSection(AdOptions.Section));
         var mode = config.GetSection(AdOptions.Section).Get<AdOptions>()?.Mode ?? "Saso";

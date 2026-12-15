@@ -44,6 +44,18 @@ a {
 
 .dga-nav-link { white-space: nowrap; }
 
+/* Side navbar: dark green background, white text */
+.dga-drawer.mud-drawer { background-color: var(--dga-green-800); color: #fff; }
+.dga-drawer .mud-nav-link { color: #fff; }
+.dga-drawer .mud-nav-link .mud-icon-root,
+.dga-drawer .mud-nav-link .mud-nav-link-icon { color: rgba(255,255,255,.85) !important; opacity: 1 !important; transition: color .15s; }  /* inactive: light white (MudBlazor greys icons out otherwise) */
+.dga-drawer .mud-nav-link:hover { background-color: rgba(255,255,255,.12); }
+.dga-drawer .mud-nav-link:hover .mud-icon-root,
+.dga-drawer .mud-nav-link:hover .mud-nav-link-icon { color: #fff !important; }
+.dga-drawer .mud-nav-link.active:not(.mud-nav-link-disabled) { background-color: rgba(255,255,255,.2); color: #fff; }
+.dga-drawer .mud-nav-link.active:not(.mud-nav-link-disabled) .mud-icon-root,
+.dga-drawer .mud-nav-link.active:not(.mud-nav-link-disabled) .mud-nav-link-icon { color: var(--dga-green-200) !important; }  /* selected: light mint icon */
+
 /* Side menu (the user's choice): the drawer sits under the header; keep the footer clear of it. */
 @media (min-width: 960px) {
     .dga-side-nav.dga-menu-open .saso-footer { margin-inline-start: var(--mud-drawer-width-left, 240px); }
@@ -586,6 +598,12 @@ h1:focus {
 /* ---- Users page ---- */
 .users-checks { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
 .users-hint { color: var(--mud-palette-text-secondary); font-size: .8rem; }
+.role-cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 4px; }
+.role-cat { border: 1px solid var(--mud-palette-lines-default); border-radius: var(--dga-radius-md); overflow: hidden; }
+.role-cat-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--mud-palette-background-gray); font-weight: 600; }
+.role-cat-title { flex: 1; }
+.role-cat-body { display: flex; flex-direction: column; padding: 4px 12px 8px; }
+.role-subs { display: flex; flex-direction: column; margin-inline-start: 1.5rem; padding-inline-start: .75rem; border-inline-start: 2px solid var(--mud-palette-lines-default); }
 .users-ad-search { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
 .users-ad-search .mud-input-control { flex: 1; }
 .users-ad-results { display: grid; gap: 8px; margin-top: 8px; max-height: 340px; overflow-y: auto; }
@@ -754,3 +772,8 @@ h1:focus {
 .tl-user-name { font-size: .85rem; font-weight: 600; line-height: 1.2; }
 .tl-user-mail { font-size: .75rem; color: var(--dga-text-secondary); }
 .tl-notes { margin-top: .5rem; padding: .4rem .6rem; border-radius: var(--dga-radius-sm); background: var(--dga-bg-card); font-size: .85rem; }
+
+/* Search-match highlight (General Search) */
+mark.dga-mark { background: #fff3a3; color: inherit; padding: 0 2px; border-radius: 3px; }
+
+.search-mark { background: #ffe58f; color: inherit; padding: 0 1px; border-radius: 2px; }

@@ -142,6 +142,24 @@ app.MapGet("/requests/{id:int}/pdf", async (int id, bool? download, HttpContext 
     return Results.File(file.Content, "application/pdf");
 }).RequireAuthorization();
 
+// Certificate PDF of an approved request that exists only in Oracle (General Search), built from the Oracle result procedure.
+app.MapGet("/historical/pdf", async (string certificate, bool? download, HttpContext ctx, IHistoricalCertificatePdfService pdf) =>
+{
+    if (!int.TryParse(ctx.User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId))
+        return Results.Unauthorized();
+
+    var file = await pdf.GenerateAsync(certificate, userId, ctx.RequestAborted);
+    if (file is null) return Results.NotFound();
+
+    ctx.Response.Headers.CacheControl = "no-store";
+    ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    if (download == true)
+        return Results.File(file.Content, "application/pdf", file.FileName);
+
+    ctx.Response.Headers.ContentDisposition = $"inline; filename=\"{file.FileName}\"";
+    return Results.File(file.Content, "application/pdf");
+}).RequireAuthorization(new Microsoft.AspNetCore.Authorization.AuthorizeAttribute { Roles = BlazorApp.Domain.Entities.RoleNames.GeneralSearchAccess });
+
 // Language switch: stores the choice in a cookie, then returns to the page the user was on.
 // Only known cultures and local return URLs are accepted (no open redirect).
 app.MapGet("/culture/set", (HttpContext ctx, string culture, string? returnUrl) =>

@@ -2,7 +2,7 @@
 // - Once per browser session, after sign-in: asks the browser for its location (the user sees a permission
 //   prompt) and sends it with the screen size and time zone. A refusal is recorded as "Denied".
 // - On every page load while signed in: if location is refused, covers the app with a message (#location-gate)
-//   until the user allows it. With Location:Required = false in appsettings the element is not rendered,
+//   until the user allows it. With Location:Required = false in the AppSettings table the element is not rendered,
 //   so nothing is blocked.
 // - Reports page changes inside the interactive app, which do not reach the server as page requests.
 (() => {

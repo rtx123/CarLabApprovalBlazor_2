@@ -32,6 +32,9 @@
                         <nav class="dga-nav" aria-label="@L["MenuLabel"]">
                             <NavLink class="dga-nav-link" href="" Match="NavLinkMatch.All">@L["NavHome"]</NavLink>
                             <NavLink class="dga-nav-link" href="requests">@L["NavRequests"]</NavLink>
+                            <AuthorizeView Roles="@BlazorApp.Domain.Entities.RoleNames.GeneralSearchAccess">
+                                <NavLink class="dga-nav-link" href="historical">@L["NavHistorical"]</NavLink>
+                            </AuthorizeView>
                             <AuthorizeView Roles="@BlazorApp.Domain.Entities.RoleNames.LogsAccess">
                                 <NavLink class="dga-nav-link" href="logs">@L["NavLogs"]</NavLink>
                             </AuthorizeView>

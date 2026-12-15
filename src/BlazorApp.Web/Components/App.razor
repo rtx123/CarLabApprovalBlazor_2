@@ -1,6 +1,6 @@
 ﻿@using System.Globalization
 @inject IStringLocalizer<SharedResource> L
-@inject IConfiguration Config
+@inject BlazorApp.Infrastructure.Services.IAppSettingsService Settings
 <!DOCTYPE html>
 <html lang="@CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" dir="@(CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? "rtl" : "ltr")">
 
@@ -28,8 +28,8 @@
     <Routes @rendermode="PageRenderMode" SideMenu="SideMenu" />
     <ReconnectModal />
     @* Shown by js/activity.js while a signed-in user has not allowed location access: the app is blocked until they do.
-       Left out when Location:Required is false, so the location is still asked for and logged but nothing is blocked. *@
-    @if (HttpContext.User.Identity?.IsAuthenticated == true && Config.GetValue("Location:Required", true))
+       Left out when the Location:Required setting (AppSettings table) is false, so the location is still asked for and logged but nothing is blocked. *@
+    @if (HttpContext.User.Identity?.IsAuthenticated == true && locationRequired)
     {
         <div id="location-gate" class="location-gate" role="alertdialog" aria-modal="true" aria-labelledby="location-gate-title" hidden>
             <div class="location-gate__box">
@@ -50,6 +50,11 @@
 
 @code {
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+
+    // Read from the AppSettings table (shown when the row is missing).
+    private bool locationRequired = true;
+    protected override async Task OnInitializedAsync()
+        => locationRequired = await Settings.GetBoolAsync("Location:Required", true);
 
     // Pages marked [ExcludeFromInteractiveRouting] (the login page) render as plain
     // server-side HTML so they can set the auth cookie; everything else is interactive.

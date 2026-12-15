@@ -55,7 +55,7 @@ public enum CustomsRowStatus { None, NotSent, Sent, ResendPending, Resent }
 
 public enum ResendResult { Queued, NotAllowed, NotEligible }
 
-public enum TimelineStep { Received, Approved, Rejected, ResendRequested, SentToCustoms, WaitingForCustoms }
+public enum TimelineStep { Received, Approved, Rejected, ResendRequested, SentToCustoms, WaitingForCustoms, SendFailed }
 
 /// <summary>One step in a request's history. Utc is null when the time is not recorded.</summary>
 public record TimelineEntry(TimelineStep Step, DateTime? Utc, string? UserName = null, string? Email = null, string? Notes = null);
@@ -89,6 +89,9 @@ public interface IRequestService
 
     /// <summary>History of a request, oldest step first. Empty if the user is not authorized for its branch.</summary>
     Task<IReadOnlyList<TimelineEntry>> GetTimelineAsync(int userId, int requestId, CancellationToken ct = default);
+
+    /// <summary>Timeline of a request found by certificate number (General Search); empty when it is not in the local database.</summary>
+    Task<IReadOnlyList<TimelineEntry>> GetTimelineByCertificateAsync(string certificateNo, CancellationToken ct = default);
 }
 
 public class RequestService(IDbContextFactory<AppDbContext> dbFactory, IOptions<DashboardOptions> dashboardOptions,
@@ -140,7 +143,9 @@ public class RequestService(IDbContextFactory<AppDbContext> dbFactory, IOptions<
         {
             var s = q.Search.Trim();
             query = query.Where(r => r.ChassisNo.Contains(s) || r.CertificateNo.Contains(s)
-                                     || (r.ImporterName != null && r.ImporterName.Contains(s)));
+                                     || (r.ImporterName != null && r.ImporterName.Contains(s))
+                                     || db.InspectionResultHeaders.Any(h => h.CarLabRequestId == r.Id
+                                                                           && h.SadadBillNo != null && h.SadadBillNo.Contains(s)));
         }
 
         var total = await query.CountAsync(ct);
@@ -214,7 +219,8 @@ public class RequestService(IDbContextFactory<AppDbContext> dbFactory, IOptions<
         if (!canApprove)
             return new DecisionResult(0, requestIds.Count, DecisionErrors.NotAllowed);
 
-        var allowedBranches = await db.UserBranchAuthorizations.Where(a => a.UserId == userId)
+        // Only approval branches (not viewer-only ones) may be decided.
+        var allowedBranches = await db.UserBranchAuthorizations.Where(a => a.UserId == userId && a.CanApprove)
             .Select(a => a.BranchId).ToListAsync(ct);
 
         // Re-check on the server: must be authorized for the branch and still pending.
@@ -241,11 +247,11 @@ public class RequestService(IDbContextFactory<AppDbContext> dbFactory, IOptions<
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
-        // Same rights as approving: an approver role, and authorization for the request's branch.
+        // Same rights as approving: an approver role, and an approval branch for the request.
         var canApprove = await db.Users.AnyAsync(u => u.Id == userId && u.IsActive
             && u.Roles.Any(r => r.Role!.CanApprove), ct);
         var inBranch = await db.CarLabRequests.AnyAsync(r => r.Id == requestId
-            && db.UserBranchAuthorizations.Any(a => a.UserId == userId && a.BranchId == r.BranchId), ct);
+            && db.UserBranchAuthorizations.Any(a => a.UserId == userId && a.BranchId == r.BranchId && a.CanApprove), ct);
         if (!canApprove || !inBranch) return ResendResult.NotAllowed;
 
         var approvals = await db.ApprovalDecisions.AsNoTracking()
@@ -282,10 +288,31 @@ public class RequestService(IDbContextFactory<AppDbContext> dbFactory, IOptions<
         var request = await db.CarLabRequests.AsNoTracking()
             .Where(r => r.Id == requestId
                 && db.UserBranchAuthorizations.Any(a => a.UserId == userId && a.BranchId == r.BranchId))
-            .Select(r => new { r.CreatedUtc })
+            .Select(r => new { r.Id, r.CreatedUtc })
             .FirstOrDefaultAsync(ct);
-        if (request is null) return [];
+        return request is null ? [] : await BuildTimelineAsync(db, request.Id, request.CreatedUtc, ct);
+    }
 
+    public async Task<IReadOnlyList<TimelineEntry>> GetTimelineByCertificateAsync(string certificateNo, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var no = certificateNo.Trim();
+        var request = await db.CarLabRequests.AsNoTracking()
+            .Where(r => r.CertificateNo == no)
+            .Select(r => new { r.Id, r.CreatedUtc })
+            .FirstOrDefaultAsync(ct);
+        var timeline = request is null ? [] : (await BuildTimelineAsync(db, request.Id, request.CreatedUtc, ct)).ToList();
+
+        // Sends pressed in General Search (separate log table) follow the request's own steps, oldest first.
+        var sends = await db.CustomsSendLogs.AsNoTracking().Include(l => l.User)
+            .Where(l => l.CertificateNo == no).OrderBy(l => l.SentUtc).ToListAsync(ct);
+        timeline.AddRange(sends.Select(l => new TimelineEntry(
+            l.Succeeded ? TimelineStep.SentToCustoms : TimelineStep.SendFailed, l.SentUtc, l.User?.UserName, l.User?.Email)));
+        return timeline;
+    }
+
+    private static async Task<IReadOnlyList<TimelineEntry>> BuildTimelineAsync(AppDbContext db, int requestId, DateTime createdUtc, CancellationToken ct)
+    {
         // The original decision first, then each resend in the order it was asked for.
         var decisions = (await db.ApprovalDecisions.AsNoTracking().Include(d => d.User)
                 .Where(d => d.CarLabRequestId == requestId)
@@ -297,7 +324,7 @@ public class RequestService(IDbContextFactory<AppDbContext> dbFactory, IOptions<
         var resenders = await db.Users.AsNoTracking().Where(u => resenderIds.Contains(u.Id))
             .ToDictionaryAsync(u => u.Id, ct);
 
-        var timeline = new List<TimelineEntry> { new(TimelineStep.Received, request.CreatedUtc) };
+        var timeline = new List<TimelineEntry> { new(TimelineStep.Received, createdUtc) };
         foreach (var d in decisions)
         {
             // Who the following Customs step belongs to: the approver, or whoever asked for the resend.

@@ -18,6 +18,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AppLog> AppLogs => Set<AppLog>();
     public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
     public DbSet<WorkerLog> WorkerLogs => Set<WorkerLog>();
+    public DbSet<AppSetting> AppSettings => Set<AppSetting>();
+    public DbSet<CustomsSendLog> CustomsSendLogs => Set<CustomsSendLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
         => modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);

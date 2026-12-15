@@ -1,5 +1,6 @@
 @page "/logs"
 @attribute [Authorize(Roles = RoleNames.LogsAccess)]
+@inject AuthenticationStateProvider AuthState
 @implements IAsyncDisposable
 @using System.Globalization
 @using BlazorApp.Domain.Entities
@@ -63,322 +64,337 @@
 <MudTabs @bind-ActivePanelIndex="tab" Elevation="0" Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pt-4"
          Class="logs-tabs">
     @* ================= Users map ================= *@
-    <MudTabPanel Text="@L["LogsTabMap"]" Icon="@Icons.Material.Filled.Map">
-        <div class="logs-map-bar">
-            <span class="logs-legend"><span class="logs-dot logs-dot--ok"></span>@L["LogsLegendOk"]</span>
-            <span class="logs-legend"><span class="logs-dot logs-dot--err"></span>@L["LogsLegendError"]</span>
-            @if (mapData is not null)
+    @if (canMap)
+    {
+        <MudTabPanel Text="@L["LogsTabMap"]" Icon="@Icons.Material.Filled.Map">
+            <div class="logs-map-bar">
+                <span class="logs-legend"><span class="logs-dot logs-dot--ok"></span>@L["LogsLegendOk"]</span>
+                <span class="logs-legend"><span class="logs-dot logs-dot--err"></span>@L["LogsLegendError"]</span>
+                @if (mapData is not null)
+                {
+                    <span class="logs-map-summary">
+                        @string.Format(L["LogsMapSummary"].Value, mapData.Points.Count, mapData.Points.Count(p => p.ErrorCount > 0))
+                    </span>
+                }
+            </div>
+            @if (mapError)
             {
-                <span class="logs-map-summary">
-                    @string.Format(L["LogsMapSummary"].Value, mapData.Points.Count, mapData.Points.Count(p => p.ErrorCount > 0))
-                </span>
+                <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">@L["LogsMapUnavailable"]</MudAlert>
             }
-        </div>
-        @if (mapError)
-        {
-            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">@L["LogsMapUnavailable"]</MudAlert>
-        }
-        @if (mapData is { UsersWithErrorsWithoutLocation: > 0 } md)
-        {
-            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">@string.Format(L["LogsNoLocationErrors"].Value, md.UsersWithErrorsWithoutLocation)</MudAlert>
-        }
-        <div class="logs-map-layout">
-            <div class="logs-map" dir="ltr" @ref="mapEl"></div>
-            <aside class="logs-map-users">
-                @if (mapData is null)
-                {
-                    <MudText Typo="Typo.body2">@L["Loading"]</MudText>
-                }
-                else if (mapData.Points.Count == 0)
-                {
-                    <MudText Typo="Typo.body2">@L["LogsNoPoints"]</MudText>
-                }
-                else
-                {
-                    @foreach (var p in mapData.Points)
+            @if (mapData is { UsersWithErrorsWithoutLocation: > 0 } md)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">@string.Format(L["LogsNoLocationErrors"].Value, md.UsersWithErrorsWithoutLocation)</MudAlert>
+            }
+            <div class="logs-map-layout">
+                <div class="logs-map" dir="ltr" @ref="mapEl"></div>
+                <aside class="logs-map-users">
+                    @if (mapData is null)
                     {
-                        <button type="button" class="logs-user @(p.ErrorCount > 0 ? "logs-user--err" : "")" @onclick="() => FocusUser(p.UserId)">
-                            <span class="logs-dot @(p.ErrorCount > 0 ? "logs-dot--err" : "logs-dot--ok")"></span>
-                            <span class="logs-user-text">
-                                <strong>@(p.UserName ?? $"#{p.UserId}")</strong>
-                                <small>@Local(p.LocatedUtc)@(p.ErrorCount > 0 ? $" · {L["LogsErrors"]}: {p.ErrorCount}" : "")</small>
-                            </span>
-                        </button>
+                        <MudText Typo="Typo.body2">@L["Loading"]</MudText>
                     }
-                }
-            </aside>
-        </div>
-    </MudTabPanel>
+                    else if (mapData.Points.Count == 0)
+                    {
+                        <MudText Typo="Typo.body2">@L["LogsNoPoints"]</MudText>
+                    }
+                    else
+                    {
+                        @foreach (var p in mapData.Points)
+                        {
+                            <button type="button" class="logs-user @(p.ErrorCount > 0 ? "logs-user--err" : "")" @onclick="() => FocusUser(p.UserId)">
+                                <span class="logs-dot @(p.ErrorCount > 0 ? "logs-dot--err" : "logs-dot--ok")"></span>
+                                <span class="logs-user-text">
+                                    <strong>@(p.UserName ?? $"#{p.UserId}")</strong>
+                                    <small>@Local(p.LocatedUtc)@(p.ErrorCount > 0 ? $" · {L["LogsErrors"]}: {p.ErrorCount}" : "")</small>
+                                </span>
+                            </button>
+                        }
+                    }
+                </aside>
+            </div>
+        </MudTabPanel>
+    }
 
     @* ================= User activity ================= *@
-    <MudTabPanel Text="@L["LogsTabActivity"]" Icon="@Icons.Material.Filled.History">
-        <MudGrid Class="mb-2" Spacing="2">
-            <MudItem xs="12" md="3">
-                <MudSelect T="ActivityType?" Label="@L["LogsType"]" Variant="Variant.Outlined" Margin="Margin.Dense"
-                           Value="activityType" ValueChanged="OnActivityTypeChanged" Clearable="true">
-                    @foreach (var t in Enum.GetValues<ActivityType>())
-                    {
-                        <MudSelectItem T="ActivityType?" Value="@t">@L["Activity" + t]</MudSelectItem>
-                    }
-                </MudSelect>
-            </MudItem>
-        </MudGrid>
-        <MudTable T="ActivityLog" @ref="activityTable" ServerData="LoadActivity" Hover="true" Dense="true" Elevation="1">
-            <HeaderContent>
-                <MudTh>@L["LogsColTime"]</MudTh>
-                <MudTh>@L["LogsColType"]</MudTh>
-                <MudTh>@L["LogsColUser"]</MudTh>
-                <MudTh>@L["LogsColPage"]</MudTh>
-                <MudTh>@L["LogsColBrowser"]</MudTh>
-                <MudTh>@L["LogsColIp"]</MudTh>
-                <MudTh>@L["LogsColLocation"]</MudTh>
-                <MudTh>@L["LogsColDetails"]</MudTh>
-            </HeaderContent>
-            <RowTemplate>
-                <MudTd DataLabel="@L["LogsColTime"]" Class="logs-nowrap">@Local(context.TimestampUtc)</MudTd>
-                <MudTd DataLabel="@L["LogsColType"]">
-                    <MudChip T="string" Size="Size.Small" Class="@("dga-tag " + TypeClass(context.Type))">@L["Activity" + context.Type]</MudChip>
-                </MudTd>
-                <MudTd DataLabel="@L["LogsColUser"]">
-                    @context.UserName
-                    @if (!string.IsNullOrEmpty(context.Email) && context.Email != context.UserName)
-                    {
-                        <div class="logs-muted">@context.Email</div>
-                    }
-                </MudTd>
-                <MudTd DataLabel="@L["LogsColPage"]" Class="logs-ltr">
-                    @context.Path
-                    @if (context.StatusCode is int sc && sc != 200)
-                    {
-                        <span class="logs-muted"> (@sc)</span>
-                    }
-                </MudTd>
-                <MudTd DataLabel="@L["LogsColBrowser"]">
-                    @string.Join(" ", new[] { context.Browser, context.BrowserVersion?.Split('.')[0] }.Where(s => !string.IsNullOrEmpty(s)))
-                    <div class="logs-muted">@string.Join(" · ", new[] { context.OperatingSystem, context.DeviceType, context.Language }.Where(s => !string.IsNullOrEmpty(s)))</div>
-                </MudTd>
-                <MudTd DataLabel="@L["LogsColIp"]" Class="logs-ltr">@context.IpAddress</MudTd>
-                <MudTd DataLabel="@L["LogsColLocation"]">
-                    @if (context.MapUrl is not null)
-                    {
-                        <a href="@context.MapUrl" target="_blank" rel="noopener noreferrer" class="logs-maplink">
-                            <MudIcon Icon="@Icons.Material.Filled.Place" Size="Size.Small" />@L["LogsShowOnMap"]
-                        </a>
-                    }
-                    else if (context.LocationStatus is not null)
-                    {
-                        <span class="logs-muted">@L["Loc" + context.LocationStatus]</span>
-                    }
-                </MudTd>
-                <MudTd DataLabel="@L["LogsColDetails"]">
-                    @context.Details
-                    @if (context.ScreenSize is not null || context.TimeZone is not null)
-                    {
-                        <div class="logs-muted">@string.Join(" · ", new[] { context.ScreenSize, context.TimeZone }.Where(s => !string.IsNullOrEmpty(s)))</div>
-                    }
-                </MudTd>
-            </RowTemplate>
-            <NoRecordsContent><MudText>@L["LogsNoRows"]</MudText></NoRecordsContent>
-            <LoadingContent><MudText>@L["Loading"]</MudText></LoadingContent>
-            <PagerContent>
-                @if (activityTable is not null) { <DgaPager T="ActivityLog" Table="activityTable" /> }
-            </PagerContent>
-        </MudTable>
-    </MudTabPanel>
+    @if (canActivity)
+    {
+        <MudTabPanel Text="@L["LogsTabActivity"]" Icon="@Icons.Material.Filled.History">
+            <MudGrid Class="mb-2" Spacing="2">
+                <MudItem xs="12" md="3">
+                    <MudSelect T="ActivityType?" Label="@L["LogsType"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                               Value="activityType" ValueChanged="OnActivityTypeChanged" Clearable="true">
+                        @foreach (var t in Enum.GetValues<ActivityType>())
+                        {
+                            <MudSelectItem T="ActivityType?" Value="@t">@L["Activity" + t]</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+            </MudGrid>
+            <MudTable T="ActivityLog" @ref="activityTable" ServerData="LoadActivity" Hover="true" Dense="true" Elevation="1">
+                <HeaderContent>
+                    <MudTh>@L["LogsColTime"]</MudTh>
+                    <MudTh>@L["LogsColType"]</MudTh>
+                    <MudTh>@L["LogsColUser"]</MudTh>
+                    <MudTh>@L["LogsColPage"]</MudTh>
+                    <MudTh>@L["LogsColBrowser"]</MudTh>
+                    <MudTh>@L["LogsColIp"]</MudTh>
+                    <MudTh>@L["LogsColLocation"]</MudTh>
+                    <MudTh>@L["LogsColDetails"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="@L["LogsColTime"]" Class="logs-nowrap">@Local(context.TimestampUtc)</MudTd>
+                    <MudTd DataLabel="@L["LogsColType"]">
+                        <MudChip T="string" Size="Size.Small" Class="@("dga-tag " + TypeClass(context.Type))">@L["Activity" + context.Type]</MudChip>
+                    </MudTd>
+                    <MudTd DataLabel="@L["LogsColUser"]">
+                        @context.UserName
+                        @if (!string.IsNullOrEmpty(context.Email) && context.Email != context.UserName)
+                        {
+                            <div class="logs-muted">@context.Email</div>
+                        }
+                    </MudTd>
+                    <MudTd DataLabel="@L["LogsColPage"]" Class="logs-ltr">
+                        @context.Path
+                        @if (context.StatusCode is int sc && sc != 200)
+                        {
+                            <span class="logs-muted"> (@sc)</span>
+                        }
+                    </MudTd>
+                    <MudTd DataLabel="@L["LogsColBrowser"]">
+                        @string.Join(" ", new[] { context.Browser, context.BrowserVersion?.Split('.')[0] }.Where(s => !string.IsNullOrEmpty(s)))
+                        <div class="logs-muted">@string.Join(" · ", new[] { context.OperatingSystem, context.DeviceType, context.Language }.Where(s => !string.IsNullOrEmpty(s)))</div>
+                    </MudTd>
+                    <MudTd DataLabel="@L["LogsColIp"]" Class="logs-ltr">@context.IpAddress</MudTd>
+                    <MudTd DataLabel="@L["LogsColLocation"]">
+                        @if (context.MapUrl is not null)
+                        {
+                            <a href="@context.MapUrl" target="_blank" rel="noopener noreferrer" class="logs-maplink">
+                                <MudIcon Icon="@Icons.Material.Filled.Place" Size="Size.Small" />@L["LogsShowOnMap"]
+                            </a>
+                        }
+                        else if (context.LocationStatus is not null)
+                        {
+                            <span class="logs-muted">@L["Loc" + context.LocationStatus]</span>
+                        }
+                    </MudTd>
+                    <MudTd DataLabel="@L["LogsColDetails"]">
+                        @context.Details
+                        @if (context.ScreenSize is not null || context.TimeZone is not null)
+                        {
+                            <div class="logs-muted">@string.Join(" · ", new[] { context.ScreenSize, context.TimeZone }.Where(s => !string.IsNullOrEmpty(s)))</div>
+                        }
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent><MudText>@L["LogsNoRows"]</MudText></NoRecordsContent>
+                <LoadingContent><MudText>@L["Loading"]</MudText></LoadingContent>
+                <PagerContent>
+                    @if (activityTable is not null) { <DgaPager T="ActivityLog" Table="activityTable" /> }
+                </PagerContent>
+            </MudTable>
+        </MudTabPanel>
+    }
 
     @* ================= System logs ================= *@
-    <MudTabPanel Text="@L["LogsTabApp"]" Icon="@Icons.Material.Filled.BugReport">
-        <MudGrid Class="mb-2" Spacing="2">
-            <MudItem xs="12" md="3">
-                <MudSelect T="string" Label="@L["LogsLevel"]" Variant="Variant.Outlined" Margin="Margin.Dense"
-                           Value="level" ValueChanged="OnLevelChanged" Clearable="true">
-                    @foreach (var lv in Levels)
+    @if (canApp)
+    {
+        <MudTabPanel Text="@L["LogsTabApp"]" Icon="@Icons.Material.Filled.BugReport">
+            <MudGrid Class="mb-2" Spacing="2">
+                <MudItem xs="12" md="3">
+                    <MudSelect T="string" Label="@L["LogsLevel"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                               Value="level" ValueChanged="OnLevelChanged" Clearable="true">
+                        @foreach (var lv in Levels)
+                        {
+                            <MudSelectItem T="string" Value="@lv">@lv</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+            </MudGrid>
+            <MudTable T="AppLog" @ref="appTable" ServerData="LoadAppLogs" Hover="true" Dense="true" Elevation="1"
+                      OnRowClick="@(e => { if (e.Item is not null) ToggleDetails(e.Item); })" RowClass="logs-clickable">
+                <HeaderContent>
+                    <MudTh>@L["LogsColTime"]</MudTh>
+                    <MudTh>@L["LogsColLevel"]</MudTh>
+                    <MudTh>@L["LogsColMessage"]</MudTh>
+                    <MudTh>@L["LogsColUser"]</MudTh>
+                    <MudTh>@L["LogsColPage"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="@L["LogsColTime"]" Class="logs-nowrap">@Local(context.TimestampUtc)</MudTd>
+                    <MudTd DataLabel="@L["LogsColLevel"]">
+                        <MudChip T="string" Size="Size.Small" Class="@("dga-tag " + LevelClass(context.Level))">@context.Level</MudChip>
+                    </MudTd>
+                    <MudTd DataLabel="@L["LogsColMessage"]" Class="logs-ltr">
+                        <div class="logs-message">@context.Message</div>
+                        <div class="logs-muted">@ShortCategory(context.Category)</div>
+                    </MudTd>
+                    <MudTd DataLabel="@L["LogsColUser"]">@context.UserName</MudTd>
+                    <MudTd DataLabel="@L["LogsColPage"]" Class="logs-ltr">
+                        @if (context.RequestPath is not null) { <span>@context.RequestMethod @context.RequestPath</span> }
+                        <div class="logs-muted">@context.IpAddress</div>
+                    </MudTd>
+                </RowTemplate>
+                <ChildRowContent>
+                    @if (expandedLog == context.Id)
                     {
-                        <MudSelectItem T="string" Value="@lv">@lv</MudSelectItem>
+                        <MudTr>
+                            <td colspan="5" class="logs-details">
+                                <div><strong>@L["LogsColSource"]:</strong> <span dir="ltr">@context.Category</span> (@context.EventId@(context.EventName is null ? "" : " " + context.EventName))</div>
+                                <div><strong>@L["LogsColMessage"]:</strong></div>
+                                <pre dir="ltr">@context.Message</pre>
+                                @if (context.Exception is not null)
+                                {
+                                    <div><strong>@L["LogsException"]:</strong></div>
+                                    <pre dir="ltr" class="logs-exception">@context.Exception</pre>
+                                }
+                                <div class="logs-muted" dir="ltr">@context.MachineName · @context.TraceId</div>
+                            </td>
+                        </MudTr>
                     }
-                </MudSelect>
-            </MudItem>
-        </MudGrid>
-        <MudTable T="AppLog" @ref="appTable" ServerData="LoadAppLogs" Hover="true" Dense="true" Elevation="1"
-                  OnRowClick="@(e => { if (e.Item is not null) ToggleDetails(e.Item); })" RowClass="logs-clickable">
-            <HeaderContent>
-                <MudTh>@L["LogsColTime"]</MudTh>
-                <MudTh>@L["LogsColLevel"]</MudTh>
-                <MudTh>@L["LogsColMessage"]</MudTh>
-                <MudTh>@L["LogsColUser"]</MudTh>
-                <MudTh>@L["LogsColPage"]</MudTh>
-            </HeaderContent>
-            <RowTemplate>
-                <MudTd DataLabel="@L["LogsColTime"]" Class="logs-nowrap">@Local(context.TimestampUtc)</MudTd>
-                <MudTd DataLabel="@L["LogsColLevel"]">
-                    <MudChip T="string" Size="Size.Small" Class="@("dga-tag " + LevelClass(context.Level))">@context.Level</MudChip>
-                </MudTd>
-                <MudTd DataLabel="@L["LogsColMessage"]" Class="logs-ltr">
-                    <div class="logs-message">@context.Message</div>
-                    <div class="logs-muted">@ShortCategory(context.Category)</div>
-                </MudTd>
-                <MudTd DataLabel="@L["LogsColUser"]">@context.UserName</MudTd>
-                <MudTd DataLabel="@L["LogsColPage"]" Class="logs-ltr">
-                    @if (context.RequestPath is not null) { <span>@context.RequestMethod @context.RequestPath</span> }
-                    <div class="logs-muted">@context.IpAddress</div>
-                </MudTd>
-            </RowTemplate>
-            <ChildRowContent>
-                @if (expandedLog == context.Id)
-                {
-                    <MudTr>
-                        <td colspan="5" class="logs-details">
-                            <div><strong>@L["LogsColSource"]:</strong> <span dir="ltr">@context.Category</span> (@context.EventId@(context.EventName is null ? "" : " " + context.EventName))</div>
-                            <div><strong>@L["LogsColMessage"]:</strong></div>
-                            <pre dir="ltr">@context.Message</pre>
-                            @if (context.Exception is not null)
-                            {
-                                <div><strong>@L["LogsException"]:</strong></div>
-                                <pre dir="ltr" class="logs-exception">@context.Exception</pre>
-                            }
-                            <div class="logs-muted" dir="ltr">@context.MachineName · @context.TraceId</div>
-                        </td>
-                    </MudTr>
-                }
-            </ChildRowContent>
-            <NoRecordsContent><MudText>@L["LogsNoRows"]</MudText></NoRecordsContent>
-            <LoadingContent><MudText>@L["Loading"]</MudText></LoadingContent>
-            <PagerContent>
-                @if (appTable is not null) { <DgaPager T="AppLog" Table="appTable" /> }
-            </PagerContent>
-        </MudTable>
-    </MudTabPanel>
+                </ChildRowContent>
+                <NoRecordsContent><MudText>@L["LogsNoRows"]</MudText></NoRecordsContent>
+                <LoadingContent><MudText>@L["Loading"]</MudText></LoadingContent>
+                <PagerContent>
+                    @if (appTable is not null) { <DgaPager T="AppLog" Table="appTable" /> }
+                </PagerContent>
+            </MudTable>
+        </MudTabPanel>
+    }
 
     @* ================= Worker logs ================= *@
-    <MudTabPanel Text="@L["LogsTabWorker"]" Icon="@Icons.Material.Filled.Sync">
-        @if (workerTableMissing)
-        {
-            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">@L["LogsWorkerMissing"]</MudAlert>
-        }
-        <div class="logs-map-bar">
-            <span class="logs-legend"><span class="logs-dot logs-dot--ok logs-dot--pulse"></span>@L["LogsWorkerLive"]</span>
-            @if (workerUpdatedUtc is DateTime updated)
+    @if (canWorker)
+    {
+        <MudTabPanel Text="@L["LogsTabWorker"]" Icon="@Icons.Material.Filled.Sync">
+            @if (workerTableMissing)
             {
-                <span class="logs-map-summary">@string.Format(L["LogsWorkerUpdatedAt"].Value, Local(updated))</span>
+                <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">@L["LogsWorkerMissing"]</MudAlert>
             }
-        </div>
-        <MudGrid Class="mb-2" Spacing="2">
-            <MudItem xs="12" md="3">
-                <MudSelect T="string" Label="@L["LogsWorkerJob"]" Variant="Variant.Outlined" Margin="Margin.Dense"
-                           Value="jobName" ValueChanged="OnJobChanged" Clearable="true">
-                    @foreach (var j in jobNames)
-                    {
-                        <MudSelectItem T="string" Value="@j">@j</MudSelectItem>
-                    }
-                </MudSelect>
-            </MudItem>
-            <MudItem xs="12" md="3">
-                <MudSelect T="bool?" Label="@L["LogsWorkerStatus"]" Variant="Variant.Outlined" Margin="Margin.Dense"
-                           Value="jobSuccess" ValueChanged="OnJobStatusChanged" Clearable="true">
-                    <MudSelectItem T="bool?" Value="@true">@L["LogsWorkerSucceeded"]</MudSelectItem>
-                    <MudSelectItem T="bool?" Value="@false">@L["LogsWorkerFailed"]</MudSelectItem>
-                </MudSelect>
-            </MudItem>
-            <MudItem xs="12" md="6" Class="d-flex align-center">
-                <span class="logs-muted">@L["LogsWorkerNote"]</span>
-            </MudItem>
-        </MudGrid>
-        <MudTable T="WorkerLog" @ref="workerTable" ServerData="LoadWorkerLogs" Hover="true" Dense="true" Elevation="1"
-                  OnRowClick="@(e => { if (e.Item is not null) ToggleWorkerDetails(e.Item); })" RowClass="logs-clickable">
-            <HeaderContent>
-                <MudTh>@L["LogsColTime"]</MudTh>
-                <MudTh>@L["LogsWorkerJob"]</MudTh>
-                <MudTh>@L["LogsWorkerStatus"]</MudTh>
-                <MudTh>@L["LogsWorkerDuration"]</MudTh>
-                <MudTh>@L["LogsWorkerRead"]</MudTh>
-                <MudTh>@L["LogsWorkerInserted"]</MudTh>
-                <MudTh>@L["LogsWorkerUpdated"]</MudTh>
-                <MudTh>@L["LogsWorkerDeleted"]</MudTh>
-            </HeaderContent>
-            <RowTemplate>
-                <MudTd DataLabel="@L["LogsColTime"]" Class="logs-nowrap">@Local(context.StartedUtc)</MudTd>
-                <MudTd DataLabel="@L["LogsWorkerJob"]" Class="logs-ltr">@context.JobName</MudTd>
-                <MudTd DataLabel="@L["LogsWorkerStatus"]">
-                    <MudChip T="string" Size="Size.Small" Class="@("dga-tag " + (context.Success ? "dga-tag--success" : "dga-tag--error"))">
-                        @L[context.Success ? "LogsWorkerSucceeded" : "LogsWorkerFailed"]
-                    </MudChip>
-                </MudTd>
-                <MudTd DataLabel="@L["LogsWorkerDuration"]" Class="logs-nowrap">@Duration(context)</MudTd>
-                <MudTd DataLabel="@L["LogsWorkerRead"]">@context.RowsRead</MudTd>
-                <MudTd DataLabel="@L["LogsWorkerInserted"]">@context.RowsInserted</MudTd>
-                <MudTd DataLabel="@L["LogsWorkerUpdated"]">@context.RowsUpdated</MudTd>
-                <MudTd DataLabel="@L["LogsWorkerDeleted"]">@context.RowsDeleted</MudTd>
-            </RowTemplate>
-            <ChildRowContent>
-                @if (expandedWorkerLog == context.Id && !string.IsNullOrEmpty(context.ErrorMessage))
+            <div class="logs-map-bar">
+                <span class="logs-legend"><span class="logs-dot logs-dot--ok logs-dot--pulse"></span>@L["LogsWorkerLive"]</span>
+                @if (workerUpdatedUtc is DateTime updated)
                 {
-                    <MudTr>
-                        <td colspan="8" class="logs-details">
-                            <div><strong>@L["LogsColMessage"]:</strong></div>
-                            <pre dir="ltr" class="@(context.Success ? null : "logs-exception")">@context.ErrorMessage</pre>
-                        </td>
-                    </MudTr>
+                    <span class="logs-map-summary">@string.Format(L["LogsWorkerUpdatedAt"].Value, Local(updated))</span>
                 }
-            </ChildRowContent>
-            <NoRecordsContent><MudText>@L["LogsNoRows"]</MudText></NoRecordsContent>
-            <LoadingContent><MudText>@L["Loading"]</MudText></LoadingContent>
-            <PagerContent>
-                @if (workerTable is not null) { <DgaPager T="WorkerLog" Table="workerTable" /> }
-            </PagerContent>
-        </MudTable>
-    </MudTabPanel>
+            </div>
+            <MudGrid Class="mb-2" Spacing="2">
+                <MudItem xs="12" md="3">
+                    <MudSelect T="string" Label="@L["LogsWorkerJob"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                               Value="jobName" ValueChanged="OnJobChanged" Clearable="true">
+                        @foreach (var j in jobNames)
+                        {
+                            <MudSelectItem T="string" Value="@j">@j</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" md="3">
+                    <MudSelect T="bool?" Label="@L["LogsWorkerStatus"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                               Value="jobSuccess" ValueChanged="OnJobStatusChanged" Clearable="true">
+                        <MudSelectItem T="bool?" Value="@true">@L["LogsWorkerSucceeded"]</MudSelectItem>
+                        <MudSelectItem T="bool?" Value="@false">@L["LogsWorkerFailed"]</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" md="6" Class="d-flex align-center">
+                    <span class="logs-muted">@L["LogsWorkerNote"]</span>
+                </MudItem>
+            </MudGrid>
+            <MudTable T="WorkerLog" @ref="workerTable" ServerData="LoadWorkerLogs" Hover="true" Dense="true" Elevation="1"
+                      OnRowClick="@(e => { if (e.Item is not null) ToggleWorkerDetails(e.Item); })" RowClass="logs-clickable">
+                <HeaderContent>
+                    <MudTh>@L["LogsColTime"]</MudTh>
+                    <MudTh>@L["LogsWorkerJob"]</MudTh>
+                    <MudTh>@L["LogsWorkerStatus"]</MudTh>
+                    <MudTh>@L["LogsWorkerDuration"]</MudTh>
+                    <MudTh>@L["LogsWorkerRead"]</MudTh>
+                    <MudTh>@L["LogsWorkerInserted"]</MudTh>
+                    <MudTh>@L["LogsWorkerUpdated"]</MudTh>
+                    <MudTh>@L["LogsWorkerDeleted"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="@L["LogsColTime"]" Class="logs-nowrap">@Local(context.StartedUtc)</MudTd>
+                    <MudTd DataLabel="@L["LogsWorkerJob"]" Class="logs-ltr">@context.JobName</MudTd>
+                    <MudTd DataLabel="@L["LogsWorkerStatus"]">
+                        <MudChip T="string" Size="Size.Small" Class="@("dga-tag " + (context.Success ? "dga-tag--success" : "dga-tag--error"))">
+                            @L[context.Success ? "LogsWorkerSucceeded" : "LogsWorkerFailed"]
+                        </MudChip>
+                    </MudTd>
+                    <MudTd DataLabel="@L["LogsWorkerDuration"]" Class="logs-nowrap">@Duration(context)</MudTd>
+                    <MudTd DataLabel="@L["LogsWorkerRead"]">@context.RowsRead</MudTd>
+                    <MudTd DataLabel="@L["LogsWorkerInserted"]">@context.RowsInserted</MudTd>
+                    <MudTd DataLabel="@L["LogsWorkerUpdated"]">@context.RowsUpdated</MudTd>
+                    <MudTd DataLabel="@L["LogsWorkerDeleted"]">@context.RowsDeleted</MudTd>
+                </RowTemplate>
+                <ChildRowContent>
+                    @if (expandedWorkerLog == context.Id && !string.IsNullOrEmpty(context.ErrorMessage))
+                    {
+                        <MudTr>
+                            <td colspan="8" class="logs-details">
+                                <div><strong>@L["LogsColMessage"]:</strong></div>
+                                <pre dir="ltr" class="@(context.Success ? null : "logs-exception")">@context.ErrorMessage</pre>
+                            </td>
+                        </MudTr>
+                    }
+                </ChildRowContent>
+                <NoRecordsContent><MudText>@L["LogsNoRows"]</MudText></NoRecordsContent>
+                <LoadingContent><MudText>@L["Loading"]</MudText></LoadingContent>
+                <PagerContent>
+                    @if (workerTable is not null) { <DgaPager T="WorkerLog" Table="workerTable" /> }
+                </PagerContent>
+            </MudTable>
+        </MudTabPanel>
+    }
 
     @* ================= Online now (live) ================= *@
-    <MudTabPanel Text="@($"{L["LogsTabOnline"]} ({online.Count})")" Icon="@Icons.Material.Filled.Circle" IconColor="Color.Success">
-        <div class="logs-map-bar">
-            <span class="logs-legend"><span class="logs-dot logs-dot--ok logs-dot--pulse"></span>@L["LogsOnlineLive"]</span>
-            <span class="logs-map-summary">@string.Format(L["LogsOnlineSummary"].Value, online.Count, online.Sum(u => u.Tabs))</span>
-        </div>
-        <MudTable T="OnlineUser" Items="online" Hover="true" Dense="true" Elevation="1">
-            <HeaderContent>
-                <MudTh>@L["LogsColUser"]</MudTh>
-                <MudTh>@L["LogsOnlineCurrentPage"]</MudTh>
-                <MudTh>@L["LogsOnlineTabs"]</MudTh>
-                <MudTh>@L["LogsOnlineSince"]</MudTh>
-                <MudTh>@L["LogsOnlineLastActivity"]</MudTh>
-                <MudTh>@L["LogsColBrowser"]</MudTh>
-                <MudTh>@L["LogsColIp"]</MudTh>
-                <MudTh></MudTh>
-            </HeaderContent>
-            <RowTemplate>
-                <MudTd DataLabel="@L["LogsColUser"]">
-                    <span class="logs-dot logs-dot--ok"></span> @(context.UserName ?? $"#{context.UserId}")
-                    @if (!string.IsNullOrEmpty(context.Email) && context.Email != context.UserName)
-                    {
-                        <div class="logs-muted">@context.Email</div>
-                    }
-                </MudTd>
-                <MudTd DataLabel="@L["LogsOnlineCurrentPage"]" Class="logs-ltr">@string.Join(", ", context.Pages)</MudTd>
-                <MudTd DataLabel="@L["LogsOnlineTabs"]">@context.Tabs</MudTd>
-                <MudTd DataLabel="@L["LogsOnlineSince"]" Class="logs-nowrap">
-                    @Local(context.ConnectedUtc)
-                    <div class="logs-muted">@Ago(context.ConnectedUtc)</div>
-                </MudTd>
-                <MudTd DataLabel="@L["LogsOnlineLastActivity"]" Class="logs-nowrap">@Ago(context.LastActivityUtc)</MudTd>
-                <MudTd DataLabel="@L["LogsColBrowser"]">
-                    @if (clientInfo.TryGetValue(context.UserId, out var ci))
-                    {
-                        @ci.Browser
-                        <div class="logs-muted">@string.Join(" · ", new[] { ci.OperatingSystem, ci.DeviceType }.Where(x => !string.IsNullOrEmpty(x)))</div>
-                    }
-                </MudTd>
-                <MudTd DataLabel="@L["LogsColIp"]" Class="logs-ltr">@(clientInfo.TryGetValue(context.UserId, out var cip) ? cip.IpAddress : null)</MudTd>
-                <MudTd>
-                    <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.History"
-                               OnClick="() => ShowActivityAsync(context.UserId)">@L["LogsOnlineShowActivity"]</MudButton>
-                </MudTd>
-            </RowTemplate>
-            <NoRecordsContent>
-                <MudText Typo="Typo.body2">@L["LogsOnlineNone"]</MudText>
-            </NoRecordsContent>
-        </MudTable>
-        <MudText Typo="Typo.caption" Class="logs-muted mt-2 d-block">@L["LogsOnlineNote"]</MudText>
-    </MudTabPanel>
+    @if (canOnline)
+    {
+        <MudTabPanel Text="@($"{L["LogsTabOnline"]} ({online.Count})")" Icon="@Icons.Material.Filled.Circle" IconColor="Color.Success">
+            <div class="logs-map-bar">
+                <span class="logs-legend"><span class="logs-dot logs-dot--ok logs-dot--pulse"></span>@L["LogsOnlineLive"]</span>
+                <span class="logs-map-summary">@string.Format(L["LogsOnlineSummary"].Value, online.Count, online.Sum(u => u.Tabs))</span>
+            </div>
+            <MudTable T="OnlineUser" Items="online" Hover="true" Dense="true" Elevation="1">
+                <HeaderContent>
+                    <MudTh>@L["LogsColUser"]</MudTh>
+                    <MudTh>@L["LogsOnlineCurrentPage"]</MudTh>
+                    <MudTh>@L["LogsOnlineTabs"]</MudTh>
+                    <MudTh>@L["LogsOnlineSince"]</MudTh>
+                    <MudTh>@L["LogsOnlineLastActivity"]</MudTh>
+                    <MudTh>@L["LogsColBrowser"]</MudTh>
+                    <MudTh>@L["LogsColIp"]</MudTh>
+                    <MudTh></MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="@L["LogsColUser"]">
+                        <span class="logs-dot logs-dot--ok"></span> @(context.UserName ?? $"#{context.UserId}")
+                        @if (!string.IsNullOrEmpty(context.Email) && context.Email != context.UserName)
+                        {
+                            <div class="logs-muted">@context.Email</div>
+                        }
+                    </MudTd>
+                    <MudTd DataLabel="@L["LogsOnlineCurrentPage"]" Class="logs-ltr">@string.Join(", ", context.Pages)</MudTd>
+                    <MudTd DataLabel="@L["LogsOnlineTabs"]">@context.Tabs</MudTd>
+                    <MudTd DataLabel="@L["LogsOnlineSince"]" Class="logs-nowrap">
+                        @Local(context.ConnectedUtc)
+                        <div class="logs-muted">@Ago(context.ConnectedUtc)</div>
+                    </MudTd>
+                    <MudTd DataLabel="@L["LogsOnlineLastActivity"]" Class="logs-nowrap">@Ago(context.LastActivityUtc)</MudTd>
+                    <MudTd DataLabel="@L["LogsColBrowser"]">
+                        @if (clientInfo.TryGetValue(context.UserId, out var ci))
+                        {
+                            @ci.Browser
+                            <div class="logs-muted">@string.Join(" · ", new[] { ci.OperatingSystem, ci.DeviceType }.Where(x => !string.IsNullOrEmpty(x)))</div>
+                        }
+                    </MudTd>
+                    <MudTd DataLabel="@L["LogsColIp"]" Class="logs-ltr">@(clientInfo.TryGetValue(context.UserId, out var cip) ? cip.IpAddress : null)</MudTd>
+                    <MudTd>
+                        <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.History"
+                                   Disabled="!canActivity" OnClick="() => ShowActivityAsync(context.UserId)">@L["LogsOnlineShowActivity"]</MudButton>
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Typo="Typo.body2">@L["LogsOnlineNone"]</MudText>
+                </NoRecordsContent>
+            </MudTable>
+            <MudText Typo="Typo.caption" Class="logs-muted mt-2 d-block">@L["LogsOnlineNote"]</MudText>
+        </MudTabPanel>
+    }
 </MudTabs>
 
 @code {
@@ -390,7 +406,13 @@
     private IReadOnlyList<LogUserOption> userOptions = [];
     private IReadOnlyCollection<int> selectedUsers = [];
     private ActivityType? activityType;
-    private int tab;
+    private int tab;   // position among the tabs the user may see (see Tabs)
+
+    // Each tab has its own role (RoleNames.Logs*Access); LogManager sees all of them.
+    private bool canMap, canActivity, canApp, canWorker, canOnline;
+    private string[] Tabs => new[] { canMap ? "map" : null, canActivity ? "activity" : null, canApp ? "app" : null,
+        canWorker ? "worker" : null, canOnline ? "online" : null }.OfType<string>().ToArray();
+    private string? Current => Tabs.ElementAtOrDefault(tab);
     private long? expandedLog;
 
     private MudTable<ActivityLog>? activityTable;
@@ -403,7 +425,6 @@
     private long? expandedWorkerLog;
     private bool workerTableMissing;
     private DateTime? workerUpdatedUtc;
-    private const int WorkerTab = 3;   // position of the worker logs panel in MudTabs
     private static readonly TimeSpan WorkerRefresh = TimeSpan.FromMinutes(1);
 
     private ElementReference mapEl;
@@ -425,6 +446,10 @@
 
     protected override async Task OnInitializedAsync()
     {
+        var user = (await AuthState.GetAuthenticationStateAsync()).User;
+        bool Has(string roles) => roles.Split(',').Any(user.IsInRole);
+        (canMap, canActivity, canApp, canWorker, canOnline) = (Has(RoleNames.LogsMapAccess), Has(RoleNames.LogsActivityAccess),
+            Has(RoleNames.LogsAppAccess), Has(RoleNames.LogsWorkerAccess), Has(RoleNames.LogsOnlineAccess));
         userOptions = await LogQuery.GetUserOptionsAsync();
         jobNames = await LogQuery.GetWorkerJobNamesAsync();
         await RefreshOnlineAsync();
@@ -443,7 +468,7 @@
             while (await timer.WaitForNextTickAsync(disposing.Token))
                 await InvokeAsync(async () =>
                 {
-                    if (tab != WorkerTab || workerTable is null) return;
+                    if (Current != "worker" || workerTable is null) return;
                     // A page left open past midnight: a "to" date of "today" moves on, or new runs would drop out.
                     if (toDate == day) toDate = DateTime.Today;
                     day = DateTime.Today;
@@ -495,8 +520,9 @@
 
     private async Task ShowActivityAsync(int userId)
     {
+        if (!canActivity) return;
         selectedUsers = [userId];
-        tab = 1;
+        tab = Array.IndexOf(Tabs, "activity");
         await ApplyAsync();
     }
 
@@ -520,7 +546,7 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         // The map lives in a tab: draw it when that tab is showing and the data changed (Leaflet needs a visible box).
-        if (tab == 0 && (mapDirty || lastTab != 0))
+        if (Current == "map" && (mapDirty || lastTab != tab))
         {
             lastTab = tab;
             await DrawMapAsync();

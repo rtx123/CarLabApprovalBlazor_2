@@ -8,7 +8,7 @@
   <!-- Layout -->
   <data name="AppName" xml:space="preserve"><value>اعتماد نتائج فحص المركبات</value></data>
   <data name="NavHome" xml:space="preserve"><value>لوحة المعلومات</value></data>
-  <data name="NavRequests" xml:space="preserve"><value>الطلبات</value></data>
+  <data name="NavRequests" xml:space="preserve"><value>طلب الموافقة</value></data>
   <data name="MenuLabel" xml:space="preserve"><value>القائمة</value></data>
   <data name="MenuToSide" xml:space="preserve"><value>نقل القائمة إلى الجانب</value></data>
   <data name="MenuToTop" xml:space="preserve"><value>نقل القائمة إلى الأعلى</value></data>
@@ -68,7 +68,8 @@
   <data name="FilterStatus" xml:space="preserve"><value>حالة الطلب</value></data>
   <data name="FilterBranch" xml:space="preserve"><value>الفرع</value></data>
   <data name="FilterAllBranches" xml:space="preserve"><value>جميع فروعي</value></data>
-  <data name="FilterSearch" xml:space="preserve"><value>بحث (رقم الشهادة، رقم الهيكل، المستورد)</value></data>
+  <data name="HighlightMatches" xml:space="preserve"><value>تمييز النص المطابق</value></data>
+  <data name="FilterSearch" xml:space="preserve"><value>بحث (رقم الشهادة، رقم الهيكل، المستورد، رقم سداد)</value></data>
   <data name="NotRegisteredAlert" xml:space="preserve"><value>حسابك غير مسجّل في هذا التطبيق.</value></data>
   <data name="ViewOnlyAlert" xml:space="preserve"><value>يمكن لهذا المستخدم العرض فقط دون الاعتماد (ليس رئيسًا ولا مفوَّضًا).</value></data>
   <data name="ApproveSelected" xml:space="preserve"><value>اعتماد المحدد ({0})</value></data>
@@ -106,7 +107,7 @@
   <data name="ErrNotAllowed" xml:space="preserve"><value>ليست لديك صلاحية اعتماد الطلبات أو رفضها.</value></data>
 
   <!-- Resend to Customs -->
-  <data name="ResendToCustoms" xml:space="preserve"><value>إعادة الإرسال إلى الجمارك</value></data>
+  <data name="ResendToCustoms" xml:space="preserve"><value>إعادة الإرسال</value></data>
   <data name="ResendMessage" xml:space="preserve"><value>هل تريد إرسال نتيجة الشهادة {0} إلى الجمارك مرة أخرى؟</value></data>
   <data name="ResendPending" xml:space="preserve"><value>بانتظار إعادة الإرسال إلى الجمارك</value></data>
   <data name="ToastResendQueued" xml:space="preserve"><value>تمت جدولة إعادة إرسال النتيجة إلى الجمارك.</value></data>
@@ -123,6 +124,7 @@
   <!-- Request timeline -->
   <data name="ColTimeline" xml:space="preserve"><value>السجل الزمني</value></data>
   <data name="TimelineView" xml:space="preserve"><value>عرض السجل الزمني</value></data>
+  <data name="TimelineNotFound" xml:space="preserve"><value>لا يوجد سجل زمني: الطلب غير موجود في قاعدة البيانات المحلية.</value></data>
   <data name="TimelineTitle" xml:space="preserve"><value>السجل الزمني للشهادة {0}</value></data>
   <data name="TimelineReceived" xml:space="preserve"><value>استلام الطلب</value></data>
   <data name="TimelineApproved" xml:space="preserve"><value>تم الاعتماد</value></data>
@@ -130,6 +132,7 @@
   <data name="TimelineResendRequested" xml:space="preserve"><value>طلب إعادة الإرسال إلى الجمارك</value></data>
   <data name="TimelineSentToCustoms" xml:space="preserve"><value>تم الإرسال إلى الجمارك</value></data>
   <data name="TimelineWaitingForCustoms" xml:space="preserve"><value>بانتظار الإرسال إلى الجمارك</value></data>
+  <data name="TimelineSendFailed" xml:space="preserve"><value>فشل الإرسال إلى الجمارك</value></data>
   <data name="TimelineBy" xml:space="preserve"><value>بواسطة</value></data>
   <data name="TimelineNotes" xml:space="preserve"><value>ملاحظات</value></data>
 
@@ -305,6 +308,14 @@
   <data name="AccessDeniedTitle" xml:space="preserve"><value>غير مصرح لك</value></data>
   <data name="AccessDeniedText" xml:space="preserve"><value>ليس لديك صلاحية لفتح هذه الصفحة.</value></data>
   <data name="NavUsers" xml:space="preserve"><value>المستخدمون</value></data>
+  <data name="NavHistorical" xml:space="preserve"><value>البحث العام</value></data>
+  <data name="HistTitle" xml:space="preserve"><value>البحث العام</value></data>
+  <data name="HistSubtitle" xml:space="preserve"><value>البحث في طلبات فحص المركبات التاريخية في نظام أوراكل.</value></data>
+  <data name="HistStatus" xml:space="preserve"><value>حالة الطلب</value></data>
+  <data name="HistSearch" xml:space="preserve"><value>بحث</value></data>
+  <data name="HistSearchBtn" xml:space="preserve"><value>بحث</value></data>
+  <data name="HistNoResults" xml:space="preserve"><value>لا توجد نتائج.</value></data>
+  <data name="HistError" xml:space="preserve"><value>فشل البحث العام. يرجى المحاولة لاحقاً.</value></data>
   <data name="UsersTitle" xml:space="preserve"><value>المستخدمون والصلاحيات</value></data>
   <data name="UsersSubtitle" xml:space="preserve"><value>إضافة المستخدمين ومنحهم الأدوار وفروع الاعتماد.</value></data>
   <data name="UsersSearch" xml:space="preserve"><value>بحث بالاسم أو البريد</value></data>
@@ -320,8 +331,18 @@
   <data name="UsersInactive" xml:space="preserve"><value>موقوف</value></data>
   <data name="UsersNone" xml:space="preserve"><value>لا يوجد مستخدمون.</value></data>
   <data name="UsersCanApprove" xml:space="preserve"><value>يملك الاعتماد</value></data>
+  <data name="RoleCatApprovals" xml:space="preserve"><value>الطلبات والاعتماد</value></data>
+  <data name="RoleCatLogs" xml:space="preserve"><value>السجلات</value></data>
+  <data name="RoleCatDashboard" xml:space="preserve"><value>لوحة المعلومات</value></data>
+  <data name="RoleCatUsers" xml:space="preserve"><value>المستخدمون</value></data>
+  <data name="RoleCatSearch" xml:space="preserve"><value>البحث</value></data>
+  <data name="RoleCatOther" xml:space="preserve"><value>أخرى</value></data>
+  <data name="RoleSubRoles" xml:space="preserve"><value>أدوار فرعية (تبويبات منفردة)</value></data>
+  <data name="RoleCoveredByParent" xml:space="preserve"><value>مشمولة بدور المدير</value></data>
   <data name="UsersEmailHelp" xml:space="preserve"><value>يجب أن يطابق بريد المستخدم في Active Directory المستخدم عند الدخول.</value></data>
-  <data name="UsersApprovalBranchesHelp" xml:space="preserve"><value>الفروع التي يستطيع المستخدم اعتماد طلباتها (للأدوار التي تملك الاعتماد).</value></data>
+  <data name="UsersColViewerBranches" xml:space="preserve"><value>فروع الاطلاع</value></data>
+  <data name="UsersViewerBranchesHelp" xml:space="preserve"><value>عرض الطلبات فقط (دون اعتماد) في هذه الفروع.</value></data>
+  <data name="UsersApprovalBranchesHelp" xml:space="preserve"><value>الفروع التي يستطيع المستخدم عرض طلباتها واعتمادها (دور الاعتماد).</value></data>
   <data name="UsersSaved" xml:space="preserve"><value>تم حفظ المستخدم. تُطبَّق التغييرات عليه خلال دقيقة دون إعادة الدخول.</value></data>
   <data name="UsersSavedSelf" xml:space="preserve"><value>تم الحفظ. تُطبَّق التغييرات على حسابك خلال دقيقة.</value></data>
   <data name="UsersErrorRequired" xml:space="preserve"><value>اسم المستخدم والبريد الإلكتروني والفرع الأساسي حقول مطلوبة.</value></data>
@@ -413,4 +434,27 @@
   <data name="LogsWorkerMissing" xml:space="preserve"><value>لا يوجد جدول WorkerLog في قاعدة البيانات هذه.</value></data>
   <data name="LogsDurationMs" xml:space="preserve"><value>{0} ملّي ثانية</value></data>
   <data name="LogsDurationSeconds" xml:space="preserve"><value>{0} ثانية</value></data>
+  <data name="HistoricalTitle" xml:space="preserve"><value>البحث في الطلبات</value></data>
+  <data name="HistoricalSearchLabel" xml:space="preserve"><value>رقم الشاصي أو رقم الشهادة أو رقم البيان أو الرقم الإحصائي</value></data>
+  <data name="HistoricalHint" xml:space="preserve"><value>أدخل القيمة كاملة ثم اضغط Enter للبحث</value></data>
+  <data name="HistoricalSearchButton" xml:space="preserve"><value>بحث</value></data>
+  <data name="HistoricalNoResults" xml:space="preserve"><value>لا توجد نتائج.</value></data>
+  <data name="ColDeclarationNo" xml:space="preserve"><value>رقم البيان</value></data>
+  <data name="ColStatsNo" xml:space="preserve"><value>الرقم الإحصائي</value></data>
+  <data name="ColCertStatus" xml:space="preserve"><value>حالة الشهادة</value></data>
+  <data name="CertNoCertificate" xml:space="preserve"><value>لا توجد شهادة</value></data>
+  <data name="CertApproved" xml:space="preserve"><value>معتمدة</value></data>
+  <data name="CertNotApproved" xml:space="preserve"><value>غير معتمدة</value></data>
+  <data name="ColDeclarationType" xml:space="preserve"><value>نوع البيان</value></data>
+  <data name="DeclTypeDeclaration" xml:space="preserve"><value>بيان استيراد</value></data>
+  <data name="DeclTypeStats" xml:space="preserve"><value>بيان إحصائي</value></data>
+  <data name="HistoricalDesc" xml:space="preserve"><value>البحث في طلبات فحص المركبات المؤرشفة من نظام أوراكل.</value></data>
+  <data name="HistHighlight" xml:space="preserve"><value>تظليل النص المطابق</value></data>
+  <data name="HistoricalCount" xml:space="preserve"><value>عرض {0} من {1} نتيجة</value></data>
+  <data name="HistoricalEmptyTitle" xml:space="preserve"><value>ابحث في الأرشيف</value></data>
+  <data name="HistoricalEmptyHint" xml:space="preserve"><value>أدخل رقم الشاصي أو الشهادة أو البيان أو الرقم الإحصائي أعلاه لعرض الطلبات المطابقة.</value></data>
+  <data name="ToastResendSent" xml:space="preserve"><value>تم إرسال النتيجة إلى الجمارك.</value></data>
+  <data name="ErrResendNotConfigured" xml:space="preserve"><value>إعادة الإرسال إلى الجمارك غير مهيأة (الإعدادات: Customs:Procedure و Customs:Status).</value></data>
+  <data name="ErrResendFailed" xml:space="preserve"><value>فشل الإرسال إلى الجمارك. يرجى المحاولة لاحقاً.</value></data>
+  <data name="ColRequestStatusCode" xml:space="preserve"><value>رمز الحالة</value></data>
 </root>

@@ -56,6 +56,7 @@
                       Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
                       Immediate="true" DebounceInterval="350" Clearable="true"
                       Value="search" ValueChanged="OnSearchChanged" />
+        <MudCheckBox T="bool" @bind-Value="highlight" Color="Color.Primary" Dense="true" Class="search-mark-toggle">@L["HighlightMatches"]</MudCheckBox>
     </MudItem>
 </MudGrid>
 
@@ -119,9 +120,9 @@ else
                                  ValueChanged="v => SetMark(context.Id, ApprovalDecisionType.Rejected, v)" />
                 </MudTd>
             }
-            <MudTd DataLabel="@L["ColCertificate"]">@context.CertificateNo</MudTd>
-            <MudTd DataLabel="@L["ColVin"]">@context.ChassisNo</MudTd>
-            <MudTd DataLabel="@L["ColImporter"]">@context.ImporterName</MudTd>
+            <MudTd DataLabel="@L["ColCertificate"]">@Mark(context.CertificateNo)</MudTd>
+            <MudTd DataLabel="@L["ColVin"]">@Mark(context.ChassisNo)</MudTd>
+            <MudTd DataLabel="@L["ColImporter"]">@Mark(context.ImporterName)</MudTd>
             <MudTd DataLabel="@L["ColBranch"]">@BranchName(context.BranchNameAr, context.BranchNameEn)</MudTd>
             <MudTd DataLabel="@L["ColLabResult"]">
                 <MudChip T="string" Size="Size.Small" Class="@("dga-tag " + (context.ResultStatus == ResultStatus.Passed ? "dga-tag--success" : "dga-tag--error"))">
@@ -208,6 +209,24 @@ else
     private bool canApprove, busy;
     private DateTime? lastUpdatedUtc;
     private string? search;
+    private bool highlight = true;
+
+    /// <summary>Text with every occurrence of the current search term wrapped in &lt;mark&gt;.</summary>
+    private RenderFragment Mark(string? text) => __builder =>
+    {
+        var term = highlight ? search?.Trim() : null;
+        if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(term)) { @text return; }
+        var pos = 0;
+        while (true)
+        {
+            var i = text.IndexOf(term, pos, StringComparison.OrdinalIgnoreCase);
+            if (i < 0) break;
+            @text[pos..i]
+            <mark class="search-mark">@text.Substring(i, term.Length)</mark>
+            pos = i + term.Length;
+        }
+        @text[pos..]
+    };
     private RequestState state = RequestState.Pending;
 
     [SupplyParameterFromQuery(Name = "state")] private string? StateParam { get; set; }

@@ -73,6 +73,7 @@ public sealed class DemoOnlineUsers(
             var pages = new List<string> { "/", "/", "/requests", "/requests", "/requests" };
             if (u.Roles.Any(r => RoleNames.LogsAccess.Split(',').Contains(r))) pages.Add("/logs");
             if (u.Roles.Any(r => RoleNames.UsersAccess.Split(',').Contains(r))) pages.Add("/users");
+            if (u.Roles.Any(r => RoleNames.GeneralSearchAccess.Split(',').Contains(r))) pages.Add("/historical");
             return new DemoUser(u.Id, u.UserName, u.Email, [.. pages]);
         }).ToList();
     }

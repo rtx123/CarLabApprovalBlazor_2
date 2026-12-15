@@ -24,11 +24,11 @@ public static class DevSeeder
         }
 
         var head = new AppUser { UserName = "Head (Riyadh + Jeddah)", Email = "head@example.test", BranchId = 1 };
-        head.Roles.Add(new UserRole { RoleId = await RoleIdAsync(db, RoleNames.BranchHead) });
+        head.Roles.Add(new UserRole { RoleId = await RoleIdAsync(db, RoleNames.Approval) });
         var staff = new AppUser { UserName = "Staff (view only)", Email = "staff@example.test", BranchId = 1 };
         head.AuthorizedBranches.Add(new UserBranchAuthorization { BranchId = 1 });
         head.AuthorizedBranches.Add(new UserBranchAuthorization { BranchId = 3 });
-        staff.AuthorizedBranches.Add(new UserBranchAuthorization { BranchId = 1 });
+        staff.AuthorizedBranches.Add(new UserBranchAuthorization { BranchId = 1, CanApprove = false });
         staff.Roles.Add(new UserRole { RoleId = await RoleIdAsync(db, RoleNames.Viewer) });
         db.Users.AddRange(head, staff);
 

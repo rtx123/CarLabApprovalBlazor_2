@@ -9,7 +9,7 @@ namespace BlazorApp.Infrastructure.Services;
 public record UserListItem(
     int Id, string UserName, string Email, bool IsActive,
     int BranchId, string BranchNameAr, string? BranchNameEn,
-    IReadOnlyList<int> RoleIds, IReadOnlyList<int> AuthorizedBranchIds);
+    IReadOnlyList<int> RoleIds, IReadOnlyList<int> ViewerBranchIds, IReadOnlyList<int> ApprovalBranchIds);
 
 /// <summary>The add / edit form. Id = 0 adds a new user.</summary>
 public class UserEditModel
@@ -20,7 +20,10 @@ public class UserEditModel
     public int BranchId { get; set; }
     public bool IsActive { get; set; } = true;
     public HashSet<int> RoleIds { get; set; } = [];
-    public HashSet<int> AuthorizedBranchIds { get; set; } = [];
+    /// <summary>Branches whose requests the user may only view.</summary>
+    public HashSet<int> ViewerBranchIds { get; set; } = [];
+    /// <summary>Branches whose requests the user may view and approve / reject.</summary>
+    public HashSet<int> ApprovalBranchIds { get; set; } = [];
 }
 
 public enum UserSaveError { None, Required, InvalidEmail, EmailTaken, UnknownBranch, UnknownRole, NotFound, SelfLockout }
@@ -47,7 +50,7 @@ public interface IUserAdminService
 public class UserAdminService(IDbContextFactory<AppDbContext> dbFactory, ILogger<UserAdminService> logger) : IUserAdminService
 {
     /// <summary>Roles that open the users page (see <see cref="RoleNames.UsersAccess"/>).</summary>
-    private static readonly string[] AdminRoles = [RoleNames.GeneralSupervisor, RoleNames.UserAdmin];
+    private static readonly string[] AdminRoles = [RoleNames.UserAdmin];
 
     public async Task<IReadOnlyList<UserListItem>> ListAsync(string? search, CancellationToken ct = default)
     {
@@ -73,7 +76,8 @@ public class UserAdminService(IDbContextFactory<AppDbContext> dbFactory, ILogger
         q.Select(u => new UserListItem(u.Id, u.UserName, u.Email, u.IsActive,
             u.BranchId, u.Branch!.NameAr, u.Branch.NameEn,
             u.Roles.Select(r => r.RoleId).ToList(),
-            u.AuthorizedBranches.Select(b => b.BranchId).ToList()));
+            u.AuthorizedBranches.Where(b => !b.CanApprove).Select(b => b.BranchId).ToList(),
+            u.AuthorizedBranches.Where(b => b.CanApprove).Select(b => b.BranchId).ToList()));
 
     public async Task<IReadOnlyList<Role>> GetRolesAsync(CancellationToken ct = default)
     {
@@ -97,7 +101,7 @@ public class UserAdminService(IDbContextFactory<AppDbContext> dbFactory, ILogger
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         var branchIds = await db.Branches.Select(b => b.Id).ToListAsync(ct);
-        if (!branchIds.Contains(m.BranchId) || m.AuthorizedBranchIds.Any(id => !branchIds.Contains(id)))
+        if (!branchIds.Contains(m.BranchId) || m.ViewerBranchIds.Concat(m.ApprovalBranchIds).Any(id => !branchIds.Contains(id)))
             return new(UserSaveError.UnknownBranch);
         var roles = await db.Roles.AsNoTracking().ToListAsync(ct);
         if (m.RoleIds.Any(id => roles.All(r => r.Id != id))) return new(UserSaveError.UnknownRole);
@@ -125,7 +129,12 @@ public class UserAdminService(IDbContextFactory<AppDbContext> dbFactory, ILogger
             }
         }
 
-        var before = Describe(user.IsActive, user.BranchId, user.Roles.Select(r => r.RoleId), user.AuthorizedBranches.Select(b => b.BranchId), roles);
+        // An approval branch already lets the user view it, so it is not also kept as a viewer branch.
+        var viewerIds = m.ViewerBranchIds.Except(m.ApprovalBranchIds).ToHashSet();
+
+        var before = Describe(user.IsActive, user.BranchId, user.Roles.Select(r => r.RoleId),
+            user.AuthorizedBranches.Where(b => !b.CanApprove).Select(b => b.BranchId),
+            user.AuthorizedBranches.Where(b => b.CanApprove).Select(b => b.BranchId), roles);
 
         user.UserName = userName;
         user.Email = email;
@@ -136,14 +145,20 @@ public class UserAdminService(IDbContextFactory<AppDbContext> dbFactory, ILogger
         foreach (var id in m.RoleIds.Where(id => user.Roles.All(r => r.RoleId != id)))
             user.Roles.Add(new UserRole { RoleId = id });
 
-        user.AuthorizedBranches.Where(b => !m.AuthorizedBranchIds.Contains(b.BranchId)).ToList().ForEach(b => user.AuthorizedBranches.Remove(b));
-        foreach (var id in m.AuthorizedBranchIds.Where(id => user.AuthorizedBranches.All(b => b.BranchId != id)))
-            user.AuthorizedBranches.Add(new UserBranchAuthorization { BranchId = id });
+        user.AuthorizedBranches.Where(b => !viewerIds.Contains(b.BranchId) && !m.ApprovalBranchIds.Contains(b.BranchId))
+            .ToList().ForEach(b => user.AuthorizedBranches.Remove(b));
+        foreach (var id in viewerIds.Concat(m.ApprovalBranchIds))
+        {
+            var canApprove = m.ApprovalBranchIds.Contains(id);
+            var row = user.AuthorizedBranches.FirstOrDefault(b => b.BranchId == id);
+            if (row is null) user.AuthorizedBranches.Add(new UserBranchAuthorization { BranchId = id, CanApprove = canApprove });
+            else row.CanApprove = canApprove;
+        }
 
         await db.SaveChangesAsync(ct);
 
         // Audit trail in AppLogs (who changed whom, before and after).
-        var after = Describe(user.IsActive, user.BranchId, m.RoleIds, m.AuthorizedBranchIds, roles);
+        var after = Describe(user.IsActive, user.BranchId, m.RoleIds, viewerIds, m.ApprovalBranchIds, roles);
         if (m.Id == 0)
             logger.LogInformation("User admin {ActorId} added user {UserId} ({Email}): {After}", actorUserId, user.Id, email, after);
         else
@@ -152,9 +167,9 @@ public class UserAdminService(IDbContextFactory<AppDbContext> dbFactory, ILogger
         return new(UserSaveError.None, user.Id);
     }
 
-    private static string Describe(bool active, int branchId, IEnumerable<int> roleIds, IEnumerable<int> branchIds, IReadOnlyList<Role> roles) =>
+    private static string Describe(bool active, int branchId, IEnumerable<int> roleIds, IEnumerable<int> viewerBranchIds, IEnumerable<int> approvalBranchIds, IReadOnlyList<Role> roles) =>
         $"active={active}, branch={branchId}, roles=[{string.Join(",", roles.Where(r => roleIds.Contains(r.Id)).Select(r => r.Name))}], " +
-        $"approvalBranches=[{string.Join(",", branchIds.Order())}]";
+        $"viewerBranches=[{string.Join(",", viewerBranchIds.Order())}], approvalBranches=[{string.Join(",", approvalBranchIds.Order())}]";
 
     private static bool IsEmail(string s) =>
         MailAddress.TryCreate(s, out var a) && a.Address == s && s.Contains('.', StringComparison.Ordinal);

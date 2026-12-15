@@ -45,12 +45,17 @@ public class RoleConfig : IEntityTypeConfiguration<Role>
         b.HasIndex(x => x.Name).IsUnique();
         b.HasData(
             new Role { Id = 1, Name = RoleNames.Viewer,            NameAr = "مطّلع",           NameEn = "Viewer",             CanApprove = false },
-            new Role { Id = 2, Name = RoleNames.BranchHead,        NameAr = "رئيس الفرع",      NameEn = "Branch Head",        CanApprove = true },
-            new Role { Id = 3, Name = RoleNames.DelegatedApprover, NameAr = "معتمد بالتفويض",  NameEn = "Delegated Approver", CanApprove = true },
-            new Role { Id = 4, Name = RoleNames.GeneralSupervisor, NameAr = "المشرف العام",    NameEn = "General Supervisor", CanApprove = true },
-            new Role { Id = 5, Name = RoleNames.LogsViewer,        NameAr = "عارض السجلات",    NameEn = "Logs Viewer",        CanApprove = false },
+            new Role { Id = 2, Name = RoleNames.Approval,          NameAr = "اعتماد الطلبات",  NameEn = "Approval",           CanApprove = true },
+            new Role { Id = 5, Name = RoleNames.LogManager,        NameAr = "مدير السجلات",    NameEn = "Log Manager",        CanApprove = false },
             new Role { Id = 6, Name = RoleNames.UserAdmin,         NameAr = "مدير المستخدمين والصلاحيات", NameEn = "User Administrator", CanApprove = false },
-            new Role { Id = 7, Name = RoleNames.UserStatsViewer,   NameAr = "عارض إحصائيات المستخدمين", NameEn = "User Statistics Viewer", CanApprove = false });
+            new Role { Id = 7, Name = RoleNames.UserStatsViewer,   NameAr = "عارض إحصائيات المستخدمين", NameEn = "User Statistics Viewer", CanApprove = false },
+            new Role { Id = 8, Name = RoleNames.GeneralSearch,     NameAr = "البحث العام",     NameEn = "General Search",     CanApprove = false },
+            new Role { Id = 9,  Name = RoleNames.LogUserMap,      NameAr = "السجلات: خريطة المستخدمين", NameEn = "Logs: User Map",       CanApprove = false },
+            new Role { Id = 10, Name = RoleNames.LogUserActivity, NameAr = "السجلات: نشاط المستخدمين",  NameEn = "Logs: User Activity",  CanApprove = false },
+            new Role { Id = 11, Name = RoleNames.LogAppLogs,      NameAr = "السجلات: سجلات التطبيق",    NameEn = "Logs: App Logs",       CanApprove = false },
+            new Role { Id = 12, Name = RoleNames.LogWorkerLogs,   NameAr = "السجلات: سجلات الخدمة",     NameEn = "Logs: Worker Logs",    CanApprove = false },
+            new Role { Id = 13, Name = RoleNames.LogActiveUsers,  NameAr = "السجلات: المستخدمون المتصلون", NameEn = "Logs: Active Users", CanApprove = false },
+            new Role { Id = 14, Name = RoleNames.DashboardManager, NameAr = "مدير لوحة المعلومات", NameEn = "Dashboard Manager", CanApprove = false });
     }
 }
 
@@ -119,3 +124,34 @@ public class ApprovalDecisionConfig : IEntityTypeConfiguration<ApprovalDecision>
     }
 }
 
+
+public class CustomsSendLogConfig : IEntityTypeConfiguration<CustomsSendLog>
+{
+    public void Configure(EntityTypeBuilder<CustomsSendLog> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.CertificateNo).HasMaxLength(50);
+        b.Property(x => x.DocRefNo).HasMaxLength(100);
+        b.Property(x => x.ChassisNo).HasMaxLength(50);
+        b.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.CertificateNo, x.SentUtc });
+    }
+}
+
+public class AppSettingConfig : IEntityTypeConfiguration<AppSetting>
+{
+    public void Configure(EntityTypeBuilder<AppSetting> b)
+    {
+        b.HasKey(x => x.Key);
+        b.Property(x => x.Key).HasMaxLength(100);
+        b.Property(x => x.Value).HasMaxLength(500);
+        b.HasData(
+            new AppSetting { Key = "Location:Required", Value = "false" },
+            // Statuses passed to the Oracle procedure's PN_REQUESTSTAUS (comma-separated).
+            new AppSetting { Key = "Oracle:RequestStatus", Value = "0,1,300,301,302,303,304,305,306,307,308,309,310,311,312,313,314,315,316,317,318,319,320,321,322,323,324,325,326,327,328,329,333"  },
+            // Pn_Req_Status passed to the Oracle send-to-customs procedure when resending (the procedure name is Customs:Procedure).
+            new AppSetting { Key = "Customs:Status", Value = "131" },
+            // Oracle procedure called to resend a result to Customs (Pv_Docrefno, Pv_Chassisno, Pn_Req_Status).
+            new AppSetting { Key = "Customs:Procedure", Value = "SASO.Pis_Upd_Lab_Car_Req_Stat_Prc" });
+    }
+}
