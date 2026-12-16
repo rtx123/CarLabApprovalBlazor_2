@@ -1,5 +1,7 @@
 ﻿@using System.Globalization
 @inject IStringLocalizer<SharedResource> L
+@inject NavigationManager Nav
+@inject IConfiguration Config
 @inject BlazorApp.Infrastructure.Services.IAppSettingsService Settings
 <!DOCTYPE html>
 <html lang="@CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" dir="@(CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? "rtl" : "ltr")">
@@ -7,7 +9,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <base href="/" />
+    <base href="@BaseHref" />
     <ResourcePreloader />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -49,6 +51,9 @@
 </html>
 
 @code {
+    // App:BaseUrl (appsettings) when set, otherwise the request's own base.
+    private string BaseHref => Uri.TryCreate(Config["App:BaseUrl"], UriKind.Absolute, out var u) ? u.GetLeftPart(UriPartial.Path).TrimEnd('/') + "/" : Nav.BaseUri;
+
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
 
     // Read from the AppSettings table (shown when the row is missing).

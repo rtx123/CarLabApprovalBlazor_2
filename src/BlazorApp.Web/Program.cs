@@ -98,6 +98,11 @@ builder.Services.Configure<RequestLocalizationOptions>(o =>
 
 var app = builder.Build();
 
+// Publish under a sub-path (App:BaseUrl, e.g. https://api.saso.gov.sa/carlabapprovalnew). Under IIS the ASP.NET Core
+// Module already sets the path base, so this is then a no-op; it matters when a proxy forwards the full path.
+var publicBasePath = (Uri.TryCreate(app.Configuration["App:BaseUrl"], UriKind.Absolute, out var publicBaseUri) ? publicBaseUri.AbsolutePath : "").TrimEnd('/');
+if (publicBasePath.Length > 0) app.UsePathBase(publicBasePath);
+
 app.Logger.LogInformation("Environment: {Env}; AD sign-in mode: {Mode}",
     app.Environment.EnvironmentName, app.Configuration["Ad:Mode"] ?? "Saso");
 
@@ -173,7 +178,7 @@ app.MapGet("/culture/set", (HttpContext ctx, string culture, string? returnUrl) 
         new CookieOptions { Expires = DateTimeOffset.UtcNow.AddYears(1), IsEssential = true, SameSite = SameSiteMode.Lax, HttpOnly = true });
 
     var target = !string.IsNullOrEmpty(returnUrl) && returnUrl.StartsWith('/') && !returnUrl.StartsWith("//") && !returnUrl.StartsWith("/\\")
-        ? returnUrl : "/";
+        ? "~" + returnUrl : "~/";
     return Results.LocalRedirect(target);
 }).AllowAnonymous();
 
@@ -184,7 +189,7 @@ app.MapPost("/auth/logout", async (HttpContext ctx, [FromForm] string? returnUrl
     activity.Log(ctx, ActivityType.SignOut);
     ctx.Response.Cookies.Delete(ActivityLogger.LocationCookie);
     await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-    return Results.Redirect("/login");
+    return Results.LocalRedirect("~/login");
 }).RequireAuthorization();
 
 app.MapActivityEndpoints();

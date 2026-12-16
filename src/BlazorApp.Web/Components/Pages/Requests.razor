@@ -112,12 +112,18 @@ else
                 var mark = choices.TryGetValue(context.Id, out var m) ? (ApprovalDecisionType?)m : context.Decision;
                 var pending = context.Decision is null;
                 <MudTd Style="text-align:center">
-                    <MudCheckBox T="bool" Value="mark == ApprovalDecisionType.Approved" Dense="true" Disabled="!pending"
+                    @if (context.CanDecide)
+                    {
+                        <MudCheckBox T="bool" Value="mark == ApprovalDecisionType.Approved" Dense="true" Disabled="!pending"
                                  ValueChanged="v => SetMark(context.Id, ApprovalDecisionType.Approved, v)" />
+                    }
                 </MudTd>
                 <MudTd Style="text-align:center">
-                    <MudCheckBox T="bool" Value="mark == ApprovalDecisionType.Rejected" Dense="true" Disabled="!pending"
+                    @if (context.CanDecide)
+                    {
+                        <MudCheckBox T="bool" Value="mark == ApprovalDecisionType.Rejected" Dense="true" Disabled="!pending"
                                  ValueChanged="v => SetMark(context.Id, ApprovalDecisionType.Rejected, v)" />
+                    }
                 </MudTd>
             }
             <MudTd DataLabel="@L["ColCertificate"]">@Mark(context.CertificateNo)</MudTd>
@@ -170,7 +176,7 @@ else
                         <MudText Typo="Typo.caption" Class="d-block"><bdi dir="ltr">@sent.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</bdi></MudText>
                     }
                     @* Resend is only offered once the last send went through; while one is queued the chip says so. *@
-                    @if (context.CanResend && canApprove)
+                    @if (context.CanResend && canApprove && context.CanDecide)
                     {
                         <MudButton Variant="Variant.Filled" Size="Size.Small" Color="Color.Warning" Class="d-block mt-1"
                                    Style="border-radius:999px;text-transform:none;font-weight:600;padding-inline:12px"
@@ -348,8 +354,8 @@ else
             new DialogParameters<PdfViewerDialog>
             {
                 { x => x.Title, title },
-                { x => x.Src, $"/requests/{row.Id}/pdf" },
-                { x => x.DownloadUrl, $"/requests/{row.Id}/pdf?download=true" },
+                { x => x.Src, $"requests/{row.Id}/pdf" },
+                { x => x.DownloadUrl, $"requests/{row.Id}/pdf?download=true" },
                 { x => x.DownloadText, L["PdfDownload"].Value },
                 { x => x.OpenText, L["PdfOpenNewTab"].Value },
                 { x => x.CloseText, L["PdfClose"].Value },

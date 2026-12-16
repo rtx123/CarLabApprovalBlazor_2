@@ -123,9 +123,17 @@
     }
 
     // Only allow local redirects (prevents open-redirect abuse of ?returnUrl=).
-    private string SafeReturnUrl() =>
-        !string.IsNullOrEmpty(ReturnUrl) && ReturnUrl.StartsWith('/') && !ReturnUrl.StartsWith("//") && !ReturnUrl.StartsWith("/\\")
-            ? ReturnUrl : "/requests";
+    // The cookie middleware sends the full path (including the app path base, e.g. /carlabapprovalnew/requests);
+    // our own redirects send a base-relative one (/requests). Either way, navigate relative to the app base.
+    private string SafeReturnUrl()
+    {
+        if (string.IsNullOrEmpty(ReturnUrl) || !ReturnUrl.StartsWith('/') || ReturnUrl.StartsWith("//") || ReturnUrl.StartsWith("/\\"))
+            return "requests";
+        var basePath = new Uri(Nav.BaseUri).AbsolutePath.TrimEnd('/');
+        var path = basePath.Length > 0 && ReturnUrl.StartsWith(basePath + "/", StringComparison.OrdinalIgnoreCase)
+            ? ReturnUrl[basePath.Length..] : ReturnUrl;
+        return path.TrimStart('/');
+    }
 
     public class LoginModel
     {

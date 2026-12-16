@@ -41,7 +41,8 @@ public record RequestRow(
     bool AnySent,
     bool AnyUnsent,
     bool HasResend,
-    DateTime? CustomSentUtc)
+    DateTime? CustomSentUtc,
+    bool CanDecide = false)
 {
     /// <summary>Customs state of an approved request; None for requests that are not approved.</summary>
     public CustomsRowStatus Customs =>
@@ -170,7 +171,9 @@ public class RequestService(IDbContextFactory<AppDbContext> dbFactory, IOptions<
                 r.Decisions.Any(d => d.Decision == ApprovalDecisionType.Approved && d.SentToCustomsStatus == CustomsSendStatus.Sent),
                 r.Decisions.Any(d => d.Decision == ApprovalDecisionType.Approved && d.SentToCustomsStatus == CustomsSendStatus.NotSent),
                 r.Decisions.Any(d => d.Decision == ApprovalDecisionType.Approved && d.ResentUserID != null),
-                r.Decisions.Where(d => d.SentToCustomsStatus == CustomsSendStatus.Sent).Max(d => d.CustomSentTime)))
+                r.Decisions.Where(d => d.SentToCustomsStatus == CustomsSendStatus.Sent).Max(d => d.CustomSentTime),
+                // Approval branch (not viewer-only): only these rows may be approved / rejected / resent.
+                db.UserBranchAuthorizations.Any(a => a.UserId == q.UserId && a.BranchId == r.BranchId && a.CanApprove)))
             .ToListAsync(ct);
 
         return new PagedResult<RequestRow>(items, total, page, size);

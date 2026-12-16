@@ -294,8 +294,8 @@ else if (rows is not null)
             new DialogParameters<PdfViewerDialog>
             {
                 { x => x.Title, title },
-                { x => x.Src, $"/historical/pdf?certificate={q}" },
-                { x => x.DownloadUrl, $"/historical/pdf?certificate={q}&download=true" },
+                { x => x.Src, $"historical/pdf?certificate={q}" },
+                { x => x.DownloadUrl, $"historical/pdf?certificate={q}&download=true" },
                 { x => x.DownloadText, L["PdfDownload"].Value },
                 { x => x.OpenText, L["PdfOpenNewTab"].Value },
                 { x => x.CloseText, L["PdfClose"].Value },
