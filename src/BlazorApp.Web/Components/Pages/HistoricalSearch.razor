@@ -48,7 +48,7 @@
         <MudItem xs="12" sm="6" md="3">
             <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Size="Size.Large"
                        StartIcon="@Icons.Material.Filled.Search" Disabled="@(busy || string.IsNullOrWhiteSpace(term))"
-                       OnClick="SearchAsync">@L["HistoricalSearchButton"]</MudButton>
+                       OnClick="() => SearchAsync()">@L["HistoricalSearchButton"]</MudButton>
         </MudItem>
     </MudGrid>
     @if (busy)
@@ -147,7 +147,7 @@ else if (rows is not null)
             <MudTd DataLabel="@L["ColRequestStatusCode"]"><bdi dir="ltr">@context.RequestStatus</bdi></MudTd>
             <MudTd DataLabel="@L["ColPdf"]">
                 @* Approved results only (status 300 or above); the certificate is drawn from the Oracle result procedure. *@
-                @if (context.RequestStatus >= 300 && !string.IsNullOrWhiteSpace(context.CertificateNo))
+                @if (IsApproved(context.RequestStatus) && !string.IsNullOrWhiteSpace(context.CertificateNo))
                 {
                     <MudTooltip Text="@L["PdfView"]">
                         <MudIconButton Icon="@Icons.Material.Filled.PictureAsPdf" Size="Size.Small" Color="Color.Primary"
@@ -156,7 +156,7 @@ else if (rows is not null)
                 }
             </MudTd>
             <MudTd DataLabel="@L["ColTimeline"]">
-                @if (!string.IsNullOrWhiteSpace(context.CertificateNo))
+                @if (!string.IsNullOrWhiteSpace(context.CertificateNo) && withTimeline.Contains(context.CertificateNo.Trim()))
                 {
                     <MudTooltip Text="@L["TimelineView"]">
                         <MudIconButton Icon="@Icons.Material.Filled.AccessTime" Size="Size.Small" Color="Color.Primary"
@@ -168,7 +168,7 @@ else if (rows is not null)
             {
                 <MudTd DataLabel="@L["ColCustomsStatus"]">
                     @* Only for approved results: the request status is 300 or above. *@
-                    @if (context.RequestStatus >= 300 && (!string.IsNullOrWhiteSpace(context.DocRefNo) || !string.IsNullOrWhiteSpace(context.ChassisNo)))
+                    @if (IsApproved(context.RequestStatus) && (!string.IsNullOrWhiteSpace(context.DocRefNo) || !string.IsNullOrWhiteSpace(context.ChassisNo)))
                     {
                         <MudButton Variant="Variant.Filled" Size="Size.Small" Color="Color.Warning"
                                    Style="border-radius:999px;text-transform:none;font-weight:600;padding-inline:12px"
@@ -212,6 +212,13 @@ else if (rows is not null)
     }
 
     private enum DeclarationKind { Declaration, Stats }
+
+    // Approved = status 300 or above, or the status a send to Customs leaves behind (Customs:Status).
+    private int? sentStatus;
+    private bool IsApproved(int? status) => status >= 300 || (status is not null && status == sentStatus);
+
+    // Certificates with local history (a request or a Customs send log); the others get no timeline button.
+    private HashSet<string> withTimeline = [];
 
     private enum CertCategory { NoCertificate, Approved, NotApproved }
 
@@ -343,6 +350,8 @@ else if (rows is not null)
                 _ => ("ErrResendFailed", Severity.Error)
             };
             Snackbar.Add(L[key].Value, severity);
+            // Sent or failed, the attempt is logged: reload the table so the timeline button appears.
+            if (result is CustomsResendResult.Sent or CustomsResendResult.Failed) await SearchAsync(refresh: true);
         }
         finally { resending = false; }
     }
@@ -353,19 +362,23 @@ else if (rows is not null)
     }
 
     // Calls the Oracle Get_Info_Custom_Prc procedure; the request statuses come from the AppSettings table.
-    private async Task SearchAsync()
+    // refresh = re-run the last search (after a send) and keep the filters the user picked.
+    private async Task SearchAsync(bool refresh = false)
     {
-        if (busy || string.IsNullOrWhiteSpace(term)) return;
+        var query = refresh ? markedTerm : term?.Trim();
+        if (busy || string.IsNullOrWhiteSpace(query)) return;
         busy = true; failed = false;
         try
         {
-            var result = await OracleSvc.GetAsync(new HistoricalCarLabQuery(RequestStatus: await StatusCodesAsync(), Search: term.Trim()));
+            sentStatus = int.TryParse(await Settings.GetStringAsync(CustomsResendService.StatusSetting), out var sentCode) ? sentCode : null;
+            var result = await OracleSvc.GetAsync(new HistoricalCarLabQuery(RequestStatus: await StatusCodesAsync(), Search: query));
             rows = result.Select(r => new Row(
                 Text(r, "CERTIFICATENO"), Text(r, "CHASSISNO"), Text(r, "DECLARATIONNBR"), Text(r, "STATSNBR"),
                 Text(r, "ARBCIMPNAME"),
                 Text(r, "STATUSRESULT") is { } s && int.TryParse(s, out var n) && Enum.IsDefined(typeof(ResultStatus), n) ? (ResultStatus)n : null,
                 int.TryParse(Text(r, "REQUESTSTAUS"), out var st) ? st : null, Text(r, "DOCREFNO"))).ToList();
-            category = null; resultFilter = null; markedTerm = term.Trim();
+            withTimeline = await RequestSvc.GetCertificatesWithTimelineAsync(rows.Select(r => r.CertificateNo ?? ""));
+            if (!refresh) { category = null; resultFilter = null; markedTerm = query; }
         }
         catch (Exception ex)
         {

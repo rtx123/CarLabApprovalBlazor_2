@@ -92,6 +92,8 @@ public interface IRequestService
 
     /// <summary>Timeline of a request found by certificate number (General Search); empty when it is not in the local database.</summary>
     Task<IReadOnlyList<TimelineEntry>> GetTimelineByCertificateAsync(string certificateNo, CancellationToken ct = default);
+    /// <summary>Of the given certificate numbers, those that have a local request or a Customs send log (so a timeline exists).</summary>
+    Task<HashSet<string>> GetCertificatesWithTimelineAsync(IEnumerable<string> certificateNos, CancellationToken ct = default);
 }
 
 public class RequestService(IDbContextFactory<AppDbContext> dbFactory, IOptions<DashboardOptions> dashboardOptions,
@@ -291,6 +293,18 @@ public class RequestService(IDbContextFactory<AppDbContext> dbFactory, IOptions<
             .Select(r => new { r.Id, r.CreatedUtc })
             .FirstOrDefaultAsync(ct);
         return request is null ? [] : await BuildTimelineAsync(db, request.Id, request.CreatedUtc, ct);
+    }
+
+    public async Task<HashSet<string>> GetCertificatesWithTimelineAsync(IEnumerable<string> certificateNos, CancellationToken ct = default)
+    {
+        var nos = certificateNos.Select(n => n.Trim()).Where(n => n.Length > 0).Distinct().ToList();
+        if (nos.Count == 0) return [];
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var inRequests = await db.CarLabRequests.AsNoTracking()
+            .Where(r => r.CertificateNo != null && nos.Contains(r.CertificateNo)).Select(r => r.CertificateNo!).ToListAsync(ct);
+        var inSends = await db.CustomsSendLogs.AsNoTracking()
+            .Where(l => nos.Contains(l.CertificateNo)).Select(l => l.CertificateNo).ToListAsync(ct);
+        return inRequests.Concat(inSends).ToHashSet();
     }
 
     public async Task<IReadOnlyList<TimelineEntry>> GetTimelineByCertificateAsync(string certificateNo, CancellationToken ct = default)

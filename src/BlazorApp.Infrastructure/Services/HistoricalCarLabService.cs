@@ -42,6 +42,16 @@ public sealed class HistoricalCarLabService(IConfiguration config, IAppSettingsS
 
         var status = q.RequestStatus ?? await settings.GetStringAsync(RequestStatusSetting, ct: ct);
 
+        // Sending to Customs moves the request to Customs:Status, which is not in the search list; without it the
+        // record vanishes from the search. Add it whenever approved statuses (above 100) are being searched.
+        var sent = (await settings.GetStringAsync(CustomsResendService.StatusSetting, ct: ct))?.Trim();
+        if (!string.IsNullOrEmpty(sent) && !string.IsNullOrWhiteSpace(status))
+        {
+            var codes = status.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (!codes.Contains(sent) && codes.Any(c => int.TryParse(c, out var n) && n > 100))
+                status = status + "," + sent;
+        }
+
         await using var conn = new OracleConnection(cs);
         await conn.OpenAsync(ct);
 

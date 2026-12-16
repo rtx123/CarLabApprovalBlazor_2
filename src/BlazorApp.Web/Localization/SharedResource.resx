@@ -397,6 +397,7 @@
   <data name="DashUsersPerUser" xml:space="preserve"><value>Decisions per user</value></data>
   <data name="DashUsersPerUserDesc" xml:space="preserve"><value>Approvals and rejections by each user for the period, branch and result chosen above. Approvers with no decisions are listed too.</value></data>
   <data name="DashUsersColApproved" xml:space="preserve"><value>Approved</value></data>
+  <data name="DashUsersColDecision" xml:space="preserve"><value>Decision</value></data>
   <data name="DashUsersColRejected" xml:space="preserve"><value>Rejected</value></data>
   <data name="DashUsersColTotal" xml:space="preserve"><value>Total</value></data>
   <data name="DashUsersColLast" xml:space="preserve"><value>Last decision</value></data>

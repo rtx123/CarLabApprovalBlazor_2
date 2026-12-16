@@ -54,9 +54,11 @@ public sealed class HistoricalCertificatePdfService(
         if (!await db.Users.AnyAsync(u => u.Id == userId && u.IsActive, ct)) return null;
 
         // Only approved results (request status 300 or above) are drawn; the search procedure tells us the status.
+        // A result already sent to Customs carries the Customs status (e.g. 131) instead of its 300+ status.
+        var sentStatus = (await settings.GetStringAsync(CustomsResendService.StatusSetting, ct: ct))?.Trim();
         var found = await search.GetAsync(new HistoricalCarLabQuery(Search: certificateNo.Trim()), ct);
         var match = found.FirstOrDefault(r => Normalize(Text(r, "CERTIFICATENO")) == cert
-            && int.TryParse(Text(r, "REQUESTSTAUS"), out var st) && st >= 300);
+            && int.TryParse(Text(r, "REQUESTSTAUS"), out var st) && (st >= 300 || st.ToString(CultureInfo.InvariantCulture) == sentStatus));
         if (match is null) return null;
 
         // STATUSRESULT: 1 = accepted (passed), 3 = not accepted (failed). Anything else is not drawn as accepted.
@@ -96,6 +98,15 @@ public sealed class HistoricalCertificatePdfService(
             CertificateDate = confDate,
             CertificateExpiryDate = expiry,
         };
+
+        // Declaration / stats number (and date) come from the search procedure's row, not the certificate-detail procedure.
+        var declNo = ValidNumber(Text(match, "DECLARATIONNBR")) ?? ValidNumber(Text(match, "STATSNBR"));
+        request.DeclarationNo = declNo;
+        if (declNo is not null)
+        {
+            foreach (var col in new[] { "DECLARATIONDATE", "DECLARATION_DATE", "DECLARATIONDT", "STATSDATE", "STATS_DATE", "STATSDT" })
+                if (ParseDate(Text(match, col) ?? Str(row, col)) is { } d) { request.DeclarationDate = d; break; }
+        }
         var header = new InspectionResultHeader
         {
             ApplicationNo = Str(row, "APP_NO"),
@@ -159,6 +170,22 @@ public sealed class HistoricalCertificatePdfService(
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         table.Load(reader);
         return table;
+    }
+
+    private static long? ValidNumber(string? s)
+        => long.TryParse(s?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) && n > 0 ? n : null;
+
+    /// <summary>yyyymmdd Hijri number (as in the other date columns) or an ordinary date string.</summary>
+    private static DateOnly? ParseDate(string? s)
+    {
+        s = s?.Trim();
+        if (string.IsNullOrEmpty(s)) return null;
+        if (s.Length == 8 && int.TryParse(s, out var n))
+        {
+            try { return DateOnly.FromDateTime(Hijri.ToDateTime(n / 10000, n / 100 % 100, n % 100, 0, 0, 0, 0)); }
+            catch (ArgumentOutOfRangeException) { return null; }
+        }
+        return DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt) ? DateOnly.FromDateTime(dt) : null;
     }
 
     private static string Normalize(string? s) => (s ?? "").Replace(" ", "").Trim();

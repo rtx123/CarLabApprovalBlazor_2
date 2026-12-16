@@ -366,7 +366,7 @@ else
                     <span></span><span></span>
                     <span>@L["UsersColName"]</span>
                     <span>@L["DashUsersColDecisions"]</span>
-                    <span class="ux-num">@L["DashUsersColApproved"]</span>
+                    <span class="ux-num">@L["DashUsersColDecision"]</span>
                     <span class="ux-num">@L["DashUsersColRate"]</span>
                     <span class="ux-num">@L["DashUsersColLast"]</span>
                 </div>
@@ -388,8 +388,8 @@ else
                                 </span>
                             </span>
                             <span class="ux-figs">
-                                <b>@u.Approved</b>
-                                <small>@string.Format(L["DashUsersRejectedN"].Value, u.Rejected)</small>
+                                <small><i class="ux-sw dga-fill--ok"></i>@string.Format(L["DashUsersApprovedN"].Value, u.Approved)</small>
+                                <small><i class="ux-sw dga-fill--bad"></i>@string.Format(L["DashUsersRejectedN"].Value, u.Rejected)</small>
                             </span>
                             <span class="ux-rate"><bdi dir="ltr">@RateText(u.Approved, u.Total)</bdi></span>
                             <span class="ux-last" title="@(u.LastDecisionUtc?.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))">

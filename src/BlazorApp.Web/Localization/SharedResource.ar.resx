@@ -397,6 +397,7 @@
   <data name="DashUsersPerUser" xml:space="preserve"><value>القرارات لكل مستخدم</value></data>
   <data name="DashUsersPerUserDesc" xml:space="preserve"><value>عدد الطلبات التي اعتمدها أو رفضها كل مستخدم حسب الفترة والفرع ونتيجة الفحص المختارة أعلاه. يظهر أيضًا المعتمدون الذين لم يتخذوا أي قرار.</value></data>
   <data name="DashUsersColApproved" xml:space="preserve"><value>المعتمدة</value></data>
+  <data name="DashUsersColDecision" xml:space="preserve"><value>القرار</value></data>
   <data name="DashUsersColRejected" xml:space="preserve"><value>المرفوضة</value></data>
   <data name="DashUsersColTotal" xml:space="preserve"><value>الإجمالي</value></data>
   <data name="DashUsersColLast" xml:space="preserve"><value>آخر قرار</value></data>
